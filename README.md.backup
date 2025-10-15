@@ -1,0 +1,208 @@
+# PermitIQ Fleet
+
+> Your fleet's compliance co-pilot. Stay road-legal. Every filing. Every deadline.
+
+A SaaS compliance automation platform for trucking companies that eliminates fines and shutdowns by tracking deadlines, sending alerts, and enabling one-click permit filings.
+
+## Tech Stack
+
+### Backend
+- **Framework:** FastAPI (Python 3.11+)
+- **ORM:** SQLAlchemy 2.0
+- **Database:** SQLite (dev), PostgreSQL (prod)
+- **Auth:** JWT tokens with bcrypt
+- **Migrations:** Alembic
+
+### Frontend
+- **Framework:** Next.js 14 (App Router)
+- **Styling:** TailwindCSS
+- **Language:** TypeScript (strict mode)
+- **State:** React Query + Zustand
+- **Forms:** React Hook Form + Zod
+
+## Prerequisites
+
+- Node.js 20+
+- Python 3.11+
+- Git
+
+## Local Development Setup
+
+### Backend Setup
+
+```bash
+# Navigate to backend directory
+cd backend
+
+# Create virtual environment
+python -m venv .venv
+
+# Activate virtual environment
+source .venv/bin/activate  # macOS/Linux
+.venv\Scripts\activate     # Windows
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Copy environment file
+cp .env.example .env
+
+# Run database migrations
+alembic upgrade head
+
+# Start development server
+uvicorn app.main:app --reload --port 8000
+```
+
+Backend runs at: http://localhost:8000
+API docs at: http://localhost:8000/docs
+
+### Frontend Setup
+
+```bash
+# Navigate to frontend directory
+cd frontend
+
+# Install dependencies
+npm install
+
+# Copy environment file
+cp .env.example .env.local
+
+# Start development server
+npm run dev
+```
+
+Frontend runs at: http://localhost:3000
+
+## Database Migrations
+
+```bash
+# Create new migration
+alembic revision --autogenerate -m "Description"
+
+# Apply migrations
+alembic upgrade head
+
+# Rollback migration
+alembic downgrade -1
+
+# View history
+alembic history
+```
+
+## Project Structure
+
+```
+permitiq-fleet/
+ backend/              # FastAPI application
+    app/
+       api/         # API routes
+       models/      # SQLAlchemy models
+       schemas/     # Pydantic schemas
+       services/    # Business logic
+       core/        # Config & database
+       main.py      # App entry point
+    alembic/         # Database migrations
+    tests/           # Backend tests
+ frontend/            # Next.js application
+    app/            # App Router pages
+    components/     # React components
+    lib/            # Utilities & API client
+    hooks/          # Custom hooks
+    types/          # TypeScript types
+ docs/               # Documentation
+```
+
+## Compliance Items Tracked
+
+- **UCR** - Unified Carrier Registration (Annual)
+- **IFTA** - International Fuel Tax Agreement (Quarterly)
+- **IRP** - International Registration Plan (Annual)
+- **BOC-3** - Process Agent Filing (Annual)
+- **Medical Cards** - DOT Medical Certification (Biennial)
+- **Insurance** - Insurance Certificates (Annual)
+
+## Environment Variables
+
+### Backend (.env)
+```bash
+APP_ENV=development
+DEBUG=true
+SECRET_KEY=your-secret-key
+API_PORT=8000
+DATABASE_URL=sqlite:///./permitiq.db
+CORS_ORIGINS=http://localhost:3000
+```
+
+### Frontend (.env.local)
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_ENV=development
+```
+
+## Development Phases
+
+### Sprint 0: Project Setup 
+- Project structure
+- Backend with FastAPI + SQLAlchemy
+- Frontend with Next.js 14
+- Database models & migrations
+
+### Sprint 1: Authentication (Next)
+- User registration & login
+- JWT authentication
+- Protected routes
+
+### Sprint 2: Company & Fleet Setup
+- Company onboarding
+- Truck management
+- Fleet roster
+
+### Sprint 3: Compliance Dashboard
+- Compliance status tracking
+- Filing management
+- Dashboard UI
+
+## Testing
+
+### Backend Tests
+```bash
+cd backend
+pytest
+pytest --cov=app
+```
+
+### Frontend Tests
+```bash
+cd frontend
+npm test
+npm run test:coverage
+```
+
+## API Documentation
+
+Once the backend is running, visit:
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+
+## Contributing
+
+1. Create a feature branch
+2. Make your changes
+3. Run tests
+4. Submit a pull request
+
+## License
+
+Proprietary - All rights reserved
+
+## Support
+
+For support, email support@permitiq.com
+
+---
+
+**Status:** Sprint 0 Complete 
+**Version:** 1.0.0
+**Last Updated:** September 30, 2025

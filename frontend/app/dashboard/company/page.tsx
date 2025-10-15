@@ -1,0 +1,529 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
+import type { Company } from "@/lib/supabase";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Building,
+  Building2,
+  Edit,
+  Save,
+  X,
+  Mail,
+  Phone,
+  MapPin,
+  FileText,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+export default function CompanyPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [company, setCompany] = useState<Company | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [formData, setFormData] = useState<Partial<Company>>({});
+
+  const loadCompany = useCallback(async () => {
+    try {
+      setLoading(true);
+      if (user?.company_id) {
+        const { data, error } = await supabase
+          .from("companies")
+          .select("*")
+          .eq("id", user.company_id)
+          .single();
+
+        if (error) throw error;
+        setCompany(data);
+        setFormData(data);
+      }
+    } catch (err: any) {
+      console.error("Failed to load company:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.company_id]);
+
+  useEffect(() => {
+    loadCompany();
+  }, [loadCompany]);
+
+  const handleCreateCompany = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSaving(true);
+
+      const { data, error } = await supabase
+        .from("companies")
+        .insert([formData])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Update user profile with company_id
+      if (user && data) {
+        await supabase
+          .from("profiles")
+          .update({ company_id: data.id })
+          .eq("id", user.id);
+      }
+
+      setCompany(data);
+      setEditing(false);
+
+      toast({
+        title: "Company created successfully",
+        description: "Your company profile has been set up.",
+      });
+
+      window.location.reload(); // Reload to update user data
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to create company",
+        description: err.message || "An error occurred",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCompany();
+  }, [loadCompany]);
+
+  const handleUpdateCompany = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSaving(true);
+
+      const { data, error } = await supabase
+        .from("companies")
+        .update(formData)
+        .eq("id", company?.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      setCompany(data);
+      setEditing(false);
+
+      toast({
+        title: "Company updated successfully",
+        description: "Your changes have been saved.",
+      });
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update company",
+        description: err.message || "An error occurred",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    loadCompany();
+  }, [loadCompany]);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-5 w-64 mt-2" />
+        </div>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-4 w-48" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!company && !editing) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Company Profile</h1>
+          <p className="text-muted-foreground mt-2">Set up your company information</p>
+        </div>
+        <Card className="shadow-lg">
+          <CardHeader className="border-b bg-slate-50/50">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+                <Building className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <CardTitle>No Company Profile</CardTitle>
+                <CardDescription>Get started by creating your company profile</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="text-center py-8">
+              <div className="flex justify-center mb-4">
+                <div className="p-4 bg-slate-100 rounded-full">
+                  <Building className="h-12 w-12 text-slate-400" />
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Welcome to PermitIQ Fleet</h3>
+              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                You haven&apos;t set up your company profile yet. Complete your profile to start managing your fleet&apos;s compliance.
+              </p>
+              <Button onClick={() => setEditing(true)} size="lg" className="shadow-lg">
+                <Building className="mr-2 h-5 w-5" />
+                Create Company Profile
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (editing || !company) {
+    return (
+      <div className="space-y-6 max-w-4xl">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {company ? "Edit" : "Create"} Company Profile
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            {company ? "Update your company information" : "Set up your company profile to get started"}
+          </p>
+        </div>
+        <Card className="shadow-lg">
+          <CardHeader className="border-b bg-slate-50/50">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+                <Building className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <CardTitle>Company Information</CardTitle>
+                <CardDescription>
+                  Enter your company details and regulatory information
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <form onSubmit={company ? handleUpdateCompany : handleCreateCompany} className="space-y-8">
+              {/* Basic Information */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-blue-600" />
+                  <h3 className="text-lg font-semibold">Basic Information</h3>
+                </div>
+                <Separator />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">
+                      Company Name <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="name"
+                      type="text"
+                      placeholder="ACME Transport LLC"
+                      required
+                      value={formData.name || ""}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      disabled={saving}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="(555) 123-4567"
+                      value={formData.phone || ""}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      disabled={saving}
+                    />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="contact@company.com"
+                      value={formData.email || ""}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      disabled={saving}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Regulatory Information */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-blue-600" />
+                  <h3 className="text-lg font-semibold">Regulatory Information</h3>
+                </div>
+                <Separator />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="usdot">USDOT Number</Label>
+                    <Input
+                      id="usdot"
+                      type="text"
+                      placeholder="1234567"
+                      value={formData.usdot_number || ""}
+                      onChange={(e) => setFormData({ ...formData, usdot_number: e.target.value })}
+                      disabled={saving}
+                      className="font-mono"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="mc">MC Number</Label>
+                    <Input
+                      id="mc"
+                      type="text"
+                      placeholder="123456"
+                      value={formData.mc_number || ""}
+                      onChange={(e) => setFormData({ ...formData, mc_number: e.target.value })}
+                      disabled={saving}
+                      className="font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Address Information */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-blue-600" />
+                  <h3 className="text-lg font-semibold">Address</h3>
+                </div>
+                <Separator />
+                <div className="grid grid-cols-1 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Street Address</Label>
+                    <Input
+                      id="address"
+                      type="text"
+                      placeholder="123 Main Street"
+                      value={formData.address || ""}
+                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      disabled={saving}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="city">City</Label>
+                      <Input
+                        id="city"
+                        type="text"
+                        placeholder="San Francisco"
+                        value={formData.city || ""}
+                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                        disabled={saving}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="state">State</Label>
+                      <Input
+                        id="state"
+                        type="text"
+                        placeholder="CA"
+                        maxLength={2}
+                        value={formData.state || ""}
+                        onChange={(e) => setFormData({ ...formData, state: e.target.value.toUpperCase() })}
+                        disabled={saving}
+                        className="uppercase"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="zip">ZIP Code</Label>
+                      <Input
+                        id="zip"
+                        type="text"
+                        placeholder="94102"
+                        value={formData.zip_code || ""}
+                        onChange={(e) => setFormData({ ...formData, zip_code: e.target.value })}
+                        disabled={saving}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-4 border-t">
+                <Button type="submit" disabled={saving} className="shadow-lg">
+                  {saving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      {company ? "Save Changes" : "Create Company"}
+                    </>
+                  )}
+                </Button>
+                {company && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditing(false);
+                      setFormData(company);
+                    }}
+                    disabled={saving}
+                  >
+                    <X className="mr-2 h-4 w-4" />
+                    Cancel
+                  </Button>
+                )}
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Company Profile</h1>
+          <p className="text-muted-foreground mt-2">View and manage your company information</p>
+        </div>
+        <Button onClick={() => setEditing(true)} className="shadow-lg">
+          <Edit className="mr-2 h-4 w-4" />
+          Edit Profile
+        </Button>
+      </div>
+
+      {/* Company Info Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Info Card */}
+        <Card className="lg:col-span-2 shadow-lg">
+          <CardHeader className="border-b bg-slate-50/50">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+                <Building className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <CardTitle>{company.name}</CardTitle>
+                <CardDescription>Company Information</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="space-y-1">
+                <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Mail className="h-4 w-4" />
+                  Email
+                </dt>
+                <dd className="text-sm font-semibold">{company.email || "—"}</dd>
+              </div>
+              <div className="space-y-1">
+                <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Phone className="h-4 w-4" />
+                  Phone
+                </dt>
+                <dd className="text-sm font-semibold">{company.phone || "—"}</dd>
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <dt className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  Address
+                </dt>
+                <dd className="text-sm font-semibold">
+                  {company.address && company.city && company.state && company.zip_code
+                    ? `${company.address}, ${company.city}, ${company.state} ${company.zip_code}`
+                    : "—"}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
+        {/* Regulatory Info Card */}
+        <Card className="shadow-lg">
+          <CardHeader className="border-b bg-slate-50/50">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg">
+                <FileText className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <CardTitle className="text-base">Regulatory</CardTitle>
+                <CardDescription className="text-xs">DOT Numbers</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <dl className="space-y-4">
+              <div className="space-y-1">
+                <dt className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  USDOT Number
+                </dt>
+                <dd className="text-lg font-bold font-mono">
+                  {company.usdot_number || "—"}
+                </dd>
+              </div>
+              <Separator />
+              <div className="space-y-1">
+                <dt className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  MC Number
+                </dt>
+                <dd className="text-lg font-bold font-mono">
+                  {company.mc_number || "—"}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Status Badge */}
+      <Card className="shadow-lg border-green-200 bg-green-50/30">
+        <CardContent className="pt-6">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <div>
+              <p className="font-semibold text-green-900">Profile Complete</p>
+              <p className="text-sm text-green-700">
+                Your company profile is set up and ready. You can now manage your fleet.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+
+
