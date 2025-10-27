@@ -1,0 +1,114 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error(
+    'Missing Supabase environment variables. Please check your .env.local file.'
+  );
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+  },
+});
+
+// Database types
+export type Company = {
+  id: string;
+  usdot_number: string;
+  mc_number?: string;
+  name: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  zip_code?: string;
+  phone?: string;
+  email?: string;
+  subscription_tier?: string;
+  subscription_status?: string;
+  stripe_customer_id?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Profile = {
+  id: string;
+  email: string;
+  full_name?: string;
+  phone?: string;
+  role: string;
+  company_id?: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Truck = {
+  id: string;
+  company_id: string;
+  vin: string;
+  license_plate: string;
+  state: string;
+  year: number;
+  make: string;
+  model: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Filing = {
+  id: string;
+  company_id: string;
+  truck_id?: string;
+  filing_type: string;
+  filing_date: string;
+  expiration_date: string;
+  status: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Alert = {
+  id: string;
+  company_id: string;
+  filing_id?: string;
+  alert_type: string;
+  priority: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+};
+
+export type Driver = {
+  id: string;
+  company_id: string;
+  name: string;
+  license_number: string;
+  email?: string;
+  phone?: string;
+  hire_date: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Document = {
+  id: string;
+  company_id: string;
+  truck_id?: string;
+  driver_id?: string;
+  file_url: string;
+  file_name: string;
+  file_type: string;
+  expiration_date?: string;
+  created_at: string;
+  updated_at: string;
+};
