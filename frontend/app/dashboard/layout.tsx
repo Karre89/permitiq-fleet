@@ -26,6 +26,7 @@ import {
   LogOut,
   Settings,
   ChevronDown,
+  Calculator,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ const navigation = [
   { name: "Company", href: "/dashboard/company", icon: Building2 },
   { name: "Trucks", href: "/dashboard/trucks", icon: Truck },
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
+  { name: "Calculators", href: "/dashboard/calculators/load-axle", icon: Calculator },
   { name: "Alerts", href: "/dashboard/alerts", icon: Bell },
 ];
 

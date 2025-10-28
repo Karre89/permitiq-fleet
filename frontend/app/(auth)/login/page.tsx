@@ -46,11 +46,12 @@ export default function LoginPage() {
         description: "Redirecting to your dashboard...",
       });
 
-      // Wait longer for the auth context to update
+      // Give a brief moment for auth context to update, then redirect
       setTimeout(() => {
         router.push("/dashboard");
         router.refresh();
-      }, 1500);
+        setLoading(false);
+      }, 500);
     } catch (err: any) {
       toast({
         variant: "destructive",
