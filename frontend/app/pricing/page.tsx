@@ -275,7 +275,7 @@ const PricingPage = () => {
             Ready to simplify your fleet compliance?
           </h2>
           <p className="text-blue-100 text-lg mb-8">
-            Join hundreds of fleet managers who trust PermitIQ Fleet
+            Stop tracking permits in spreadsheets. Start your free trial today
           </p>
           <Link href="/register">
             <Button size="lg" variant="secondary" className="shadow-xl h-12 px-8">

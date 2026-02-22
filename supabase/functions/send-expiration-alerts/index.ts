@@ -37,6 +37,7 @@ serve(async (req) => {
     const thirtyDaysFromNow = new Date();
     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
 
+    // Fixed FK path: filings -> companies -> profiles (nested through companies)
     const { data: filings, error: filingsError } = await supabase
       .from("filings")
       .select(`
@@ -44,8 +45,10 @@ serve(async (req) => {
         filing_type,
         expiration_date,
         company_id,
-        companies (name),
-        profiles!filings_company_id_fkey (email, full_name)
+        companies (
+          name,
+          profiles (email, full_name)
+        )
       `)
       .lte("expiration_date", thirtyDaysFromNow.toISOString().split("T")[0])
       .eq("status", "pending");
@@ -61,8 +64,10 @@ serve(async (req) => {
         file_type,
         expiration_date,
         company_id,
-        companies (name),
-        profiles!documents_company_id_fkey (email, full_name)
+        companies (
+          name,
+          profiles (email, full_name)
+        )
       `)
       .lte("expiration_date", thirtyDaysFromNow.toISOString().split("T")[0])
       .not("expiration_date", "is", null);
@@ -73,14 +78,18 @@ serve(async (req) => {
     const expiringItems: ExpiringItem[] = [];
     const now = new Date();
 
-    // Process filings
+    // Process filings — profiles are nested under companies
     filings?.forEach((filing: any) => {
       const expirationDate = new Date(filing.expiration_date);
       const daysUntil = Math.ceil(
         (expirationDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
       );
 
-      filing.profiles.forEach((profile: any) => {
+      const companyName = filing.companies?.name || "Unknown Company";
+      const profiles = filing.companies?.profiles || [];
+
+      profiles.forEach((profile: any) => {
+        if (!profile.email) return;
         expiringItems.push({
           id: filing.id,
           type: "filing",
@@ -88,21 +97,25 @@ serve(async (req) => {
           expiration_date: filing.expiration_date,
           days_until_expiration: daysUntil,
           company_id: filing.company_id,
-          company_name: filing.companies.name,
+          company_name: companyName,
           user_email: profile.email,
           user_name: profile.full_name || profile.email,
         });
       });
     });
 
-    // Process documents
+    // Process documents — profiles are nested under companies
     documents?.forEach((doc: any) => {
       const expirationDate = new Date(doc.expiration_date);
       const daysUntil = Math.ceil(
         (expirationDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
       );
 
-      doc.profiles.forEach((profile: any) => {
+      const companyName = doc.companies?.name || "Unknown Company";
+      const profiles = doc.companies?.profiles || [];
+
+      profiles.forEach((profile: any) => {
+        if (!profile.email) return;
         expiringItems.push({
           id: doc.id,
           type: "document",
@@ -110,7 +123,7 @@ serve(async (req) => {
           expiration_date: doc.expiration_date,
           days_until_expiration: daysUntil,
           company_id: doc.company_id,
-          company_name: doc.companies.name,
+          company_name: companyName,
           user_email: profile.email,
           user_name: profile.full_name || profile.email,
         });
@@ -215,7 +228,7 @@ async function sendExpirationEmail(
       urgent.length > 0
         ? `
     <div style="background: #fee; border-left: 4px solid #c00; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
-      <h2 style="color: #c00; margin: 0 0 10px 0; font-size: 18px;">🚨 Urgent (≤7 days)</h2>
+      <h2 style="color: #c00; margin: 0 0 10px 0; font-size: 18px;">Urgent (7 days or less)</h2>
       <ul style="margin: 0; padding-left: 20px;">
         ${urgent
           .map(
@@ -240,7 +253,7 @@ async function sendExpirationEmail(
       warning.length > 0
         ? `
     <div style="background: #fff3cd; border-left: 4px solid #ff9800; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
-      <h2 style="color: #ff9800; margin: 0 0 10px 0; font-size: 18px;">⚠️ Warning (8-14 days)</h2>
+      <h2 style="color: #ff9800; margin: 0 0 10px 0; font-size: 18px;">Warning (8-14 days)</h2>
       <ul style="margin: 0; padding-left: 20px;">
         ${warning
           .map(
@@ -265,7 +278,7 @@ async function sendExpirationEmail(
       upcoming.length > 0
         ? `
     <div style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 15px; margin-bottom: 20px; border-radius: 5px;">
-      <h2 style="color: #2196f3; margin: 0 0 10px 0; font-size: 18px;">📅 Upcoming (15-30 days)</h2>
+      <h2 style="color: #2196f3; margin: 0 0 10px 0; font-size: 18px;">Upcoming (15-30 days)</h2>
       <ul style="margin: 0; padding-left: 20px;">
         ${upcoming
           .map(
@@ -311,7 +324,7 @@ Hello ${items[0].user_name},
 
 You have ${items.length} compliance items expiring soon:
 
-${urgent.length > 0 ? `\nURGENT (≤7 days):\n${urgent.map((item) => `- ${item.name} expires ${item.expiration_date} (${item.days_until_expiration} days)`).join("\n")}\n` : ""}
+${urgent.length > 0 ? `\nURGENT (7 days or less):\n${urgent.map((item) => `- ${item.name} expires ${item.expiration_date} (${item.days_until_expiration} days)`).join("\n")}\n` : ""}
 ${warning.length > 0 ? `\nWARNING (8-14 days):\n${warning.map((item) => `- ${item.name} expires ${item.expiration_date} (${item.days_until_expiration} days)`).join("\n")}\n` : ""}
 ${upcoming.length > 0 ? `\nUPCOMING (15-30 days):\n${upcoming.map((item) => `- ${item.name} expires ${item.expiration_date} (${item.days_until_expiration} days)`).join("\n")}\n` : ""}
 
@@ -329,7 +342,7 @@ View your dashboard: ${Deno.env.get("NEXT_PUBLIC_APP_URL")}/dashboard
       personalizations: [
         {
           to: [{ email: toEmail }],
-          subject: `⚠️ ${urgent.length > 0 ? "URGENT: " : ""}${items.length} Compliance Items Expiring Soon`,
+          subject: `${urgent.length > 0 ? "URGENT: " : ""}${items.length} Compliance Items Expiring Soon`,
         },
       ],
       from: {

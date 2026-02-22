@@ -1,6 +1,8 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/lib/supabase";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,6 +29,7 @@ import {
   Settings,
   ChevronDown,
   Calculator,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +40,7 @@ const navigation = [
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
   { name: "Calculators", href: "/dashboard/calculators/load-axle", icon: Calculator },
   { name: "Alerts", href: "/dashboard/alerts", icon: Bell },
+  { name: "Billing", href: "/dashboard/billing", icon: CreditCard },
 ];
 
 export default function DashboardLayout({
@@ -46,6 +50,24 @@ export default function DashboardLayout({
 }) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+
+  // Fetch real unread alert count
+  useEffect(() => {
+    if (!user?.company_id) return;
+    const fetchAlertCount = async () => {
+      const { count } = await supabase
+        .from("alerts")
+        .select("*", { count: "exact", head: true })
+        .eq("company_id", user.company_id)
+        .eq("is_read", false);
+      setUnreadAlerts(count || 0);
+    };
+    fetchAlertCount();
+    // Refresh every 60 seconds
+    const interval = setInterval(fetchAlertCount, 60000);
+    return () => clearInterval(interval);
+  }, [user?.company_id]);
 
   const getInitials = (name: string | undefined) => {
     if (!name) return "U";
@@ -100,12 +122,12 @@ export default function DashboardLayout({
                         >
                           <Icon className="h-4 w-4" />
                           {item.name}
-                          {item.name === "Alerts" && (
+                          {item.name === "Alerts" && unreadAlerts > 0 && (
                             <Badge
                               variant="destructive"
                               className="ml-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
                             >
-                              3
+                              {unreadAlerts > 99 ? "99+" : unreadAlerts}
                             </Badge>
                           )}
                         </Button>

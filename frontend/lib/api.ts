@@ -21,7 +21,7 @@ api.interceptors.request.use(
       const token = session?.access_token;
 
       if (!config.headers) {
-        config.headers = {};
+        config.headers = {} as any;
       }
 
       if (token) {

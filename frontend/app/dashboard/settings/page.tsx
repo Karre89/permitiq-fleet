@@ -13,44 +13,110 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import {
   Settings as SettingsIcon,
-  User,
   Bell,
   Shield,
   Mail,
   Smartphone,
   Lock,
   Save,
-  AlertCircle,
 } from "lucide-react";
+
+interface NotificationSettings {
+  emailNotifications: boolean;
+  smsNotifications: boolean;
+  filingReminders: boolean;
+  expirationAlerts: boolean;
+  weeklyReports: boolean;
+}
+
+const DEFAULT_SETTINGS: NotificationSettings = {
+  emailNotifications: true,
+  smsNotifications: false,
+  filingReminders: true,
+  expirationAlerts: true,
+  weeklyReports: true,
+};
 
 export default function SettingsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [settings, setSettings] = useState({
-    // Notification Settings
-    emailNotifications: true,
-    smsNotifications: false,
-    filingReminders: true,
-    expirationAlerts: true,
-    weeklyReports: true,
-
-    // Account Settings
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_SETTINGS);
+  const [securitySettings, setSecuritySettings] = useState({
     twoFactorEnabled: false,
     sessionTimeout: "30",
   });
 
+  // Load settings from Supabase on mount
+  useEffect(() => {
+    if (!user?.id) return;
+    const loadSettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("notification_settings")
+          .eq("id", user.id)
+          .single();
+
+        if (data?.notification_settings) {
+          setSettings({ ...DEFAULT_SETTINGS, ...data.notification_settings });
+        }
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+      } finally {
+        setInitialLoading(false);
+      }
+    };
+    loadSettings();
+  }, [user?.id]);
+
   const handleSaveSettings = async () => {
+    if (!user?.id) return;
     setLoading(true);
 
-    // Simulate saving settings
-    setTimeout(() => {
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ notification_settings: settings })
+        .eq("id", user.id);
+
+      if (error) throw error;
+
       toast({
         title: "Settings saved",
         description: "Your preferences have been updated successfully.",
       });
+    } catch (err: any) {
+      console.error("Failed to save settings:", err);
+      toast({
+        title: "Failed to save",
+        description: err.message || "Something went wrong. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!user?.email) return;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}/dashboard/settings`,
+      });
+      if (error) throw error;
+      toast({
+        title: "Password reset email sent",
+        description: "Check your inbox for a link to reset your password.",
+      });
+    } catch (err: any) {
+      toast({
+        title: "Failed to send reset email",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -213,57 +279,26 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="pt-6 space-y-6">
-              {/* Two-Factor Authentication */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-muted-foreground" />
-                    <Label htmlFor="two-factor">Two-Factor Authentication</Label>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Add an extra layer of security to your account
-                  </p>
-                </div>
-                <Switch
-                  id="two-factor"
-                  checked={settings.twoFactorEnabled}
-                  onCheckedChange={(checked) =>
-                    setSettings({ ...settings, twoFactorEnabled: checked })
-                  }
-                />
-              </div>
-
-              <Separator />
-
-              {/* Session Timeout */}
-              <div className="space-y-2">
-                <Label htmlFor="session-timeout">Session Timeout (minutes)</Label>
-                <Input
-                  id="session-timeout"
-                  type="number"
-                  value={settings.sessionTimeout}
-                  onChange={(e) =>
-                    setSettings({ ...settings, sessionTimeout: e.target.value })
-                  }
-                  className="max-w-xs"
-                />
-                <p className="text-sm text-muted-foreground">
-                  Automatically log out after this period of inactivity
-                </p>
-              </div>
-
-              <Separator />
-
               {/* Change Password */}
               <div className="space-y-2">
                 <Label>Change Password</Label>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Update your password to keep your account secure
+                  We&apos;ll send a password reset link to your email
                 </p>
-                <Button variant="outline">
+                <Button variant="outline" onClick={handleChangePassword}>
                   <Lock className="h-4 w-4 mr-2" />
-                  Change Password
+                  Send Reset Link
                 </Button>
+              </div>
+
+              <Separator />
+
+              {/* Session Info */}
+              <div className="space-y-2">
+                <Label>Current Session</Label>
+                <p className="text-sm text-muted-foreground">
+                  Signed in as <strong>{user?.email}</strong>
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -297,7 +332,9 @@ export default function SettingsPage() {
 
       {/* Save Button */}
       <div className="flex justify-end gap-3 pt-4">
-        <Button variant="outline">Cancel</Button>
+        <Button variant="outline" onClick={() => setSettings(DEFAULT_SETTINGS)}>
+          Reset to Defaults
+        </Button>
         <Button
           onClick={handleSaveSettings}
           disabled={loading}

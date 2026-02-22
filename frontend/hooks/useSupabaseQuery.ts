@@ -93,7 +93,7 @@ export function useSupabaseQuery<T = any, F = string>(
 
       if (queryError) throw queryError;
 
-      setData(result || []);
+      setData((result as T[]) || []);
     } catch (err: any) {
       console.error(`Failed to load ${table}:`, err);
       setError(err);

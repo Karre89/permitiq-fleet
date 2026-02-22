@@ -227,15 +227,27 @@ export default function DashboardPage() {
     return sorted[0];
   }, [recentFilings]);
 
-  // Get company info from user
-  const companyInfo = useMemo(() => {
-    if (!user?.company_id) return null;
-    return {
-      name: "Your Company", // This would come from company profile
-      usdot: "1234567", // This would come from company profile
-      trucks: stats?.total_trucks || 0,
+  // Fetch real company info from database
+  const [companyInfo, setCompanyInfo] = useState<{ name: string; usdot: string; trucks: number } | null>(null);
+
+  useEffect(() => {
+    if (!user?.company_id) return;
+    const fetchCompany = async () => {
+      const { data } = await supabase
+        .from("companies")
+        .select("name, usdot_number")
+        .eq("id", user.company_id)
+        .single();
+      if (data) {
+        setCompanyInfo({
+          name: data.name,
+          usdot: data.usdot_number,
+          trucks: stats?.total_trucks || 0,
+        });
+      }
     };
-  }, [user, stats]);
+    fetchCompany();
+  }, [user?.company_id, stats?.total_trucks]);
 
   // Calculate upcoming deadlines (30 days)
   const upcomingDeadlines = useMemo(() => {

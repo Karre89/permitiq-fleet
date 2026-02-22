@@ -173,7 +173,7 @@ export default function LoadAxleCalculatorPage() {
                     {errors.width && (
                       <p className="text-sm text-red-500 mt-1">{errors.width.message}</p>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1">Legal limit: 8.5'</p>
+                    <p className="text-xs text-muted-foreground mt-1">Legal limit: 8.5&apos;</p>
                   </div>
 
                   {/* Height */}
@@ -190,7 +190,7 @@ export default function LoadAxleCalculatorPage() {
                     {errors.height && (
                       <p className="text-sm text-red-500 mt-1">{errors.height.message}</p>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1">Legal limit: 13.5'</p>
+                    <p className="text-xs text-muted-foreground mt-1">Legal limit: 13.5&apos;</p>
                   </div>
 
                   {/* Length */}
@@ -207,7 +207,7 @@ export default function LoadAxleCalculatorPage() {
                     {errors.length && (
                       <p className="text-sm text-red-500 mt-1">{errors.length.message}</p>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1">Legal limit: 53'</p>
+                    <p className="text-xs text-muted-foreground mt-1">Legal limit: 53&apos;</p>
                   </div>
                 </div>
               </div>
@@ -416,7 +416,7 @@ export default function LoadAxleCalculatorPage() {
               <div className="text-6xl mb-4">📋</div>
               <h3 className="text-xl font-semibold mb-2">No Results Yet</h3>
               <p className="text-muted-foreground">
-                Enter your load specifications and click "Calculate Requirements" to see permit requirements
+                Enter your load specifications and click &quot;Calculate Requirements&quot; to see permit requirements
               </p>
             </Card>
           )}
@@ -430,7 +430,7 @@ export default function LoadAxleCalculatorPage() {
           <div>
             <h4 className="font-semibold mb-2">1. Enter Load Details</h4>
             <p className="text-muted-foreground">
-              Input your load dimensions, weight, axle configuration, and states you'll travel through
+              Input your load dimensions, weight, axle configuration, and states you&apos;ll travel through
             </p>
           </div>
           <div>

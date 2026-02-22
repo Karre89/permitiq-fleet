@@ -34,7 +34,7 @@ serve(async (req) => {
     sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
     const today = new Date().toISOString().split("T")[0];
 
-    // Get urgent filings
+    // Fixed FK path: filings -> companies -> profiles (nested through companies)
     const { data: filings, error: filingsError } = await supabase
       .from("filings")
       .select(`
@@ -42,8 +42,10 @@ serve(async (req) => {
         filing_type,
         expiration_date,
         company_id,
-        companies (name),
-        profiles!filings_company_id_fkey (phone, full_name, email)
+        companies (
+          name,
+          profiles (phone, full_name, email)
+        )
       `)
       .gte("expiration_date", today)
       .lte("expiration_date", sevenDaysFromNow.toISOString().split("T")[0])
@@ -60,8 +62,10 @@ serve(async (req) => {
         file_type,
         expiration_date,
         company_id,
-        companies (name),
-        profiles!documents_company_id_fkey (phone, full_name, email)
+        companies (
+          name,
+          profiles (phone, full_name, email)
+        )
       `)
       .gte("expiration_date", today)
       .lte("expiration_date", sevenDaysFromNow.toISOString().split("T")[0])
@@ -73,21 +77,23 @@ serve(async (req) => {
     const userAlerts = new Map<string, { name: string; items: UrgentItem[] }>();
     const now = new Date();
 
-    // Process filings
+    // Process filings — profiles are nested under companies
     filings?.forEach((filing: any) => {
       const expirationDate = new Date(filing.expiration_date);
       const daysUntil = Math.ceil(
         (expirationDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
       );
 
-      filing.profiles.forEach((profile: any) => {
-        if (!profile.phone) return; // Skip if no phone number
+      const profiles = filing.companies?.profiles || [];
+
+      profiles.forEach((profile: any) => {
+        if (!profile.phone) return;
 
         const phone = normalizePhoneNumber(profile.phone);
         if (!phone) return;
 
         const userData = userAlerts.get(phone) || {
-          name: profile.full_name || profile.email.split("@")[0],
+          name: profile.full_name || (profile.email ? profile.email.split("@")[0] : "User"),
           items: [],
         };
 
@@ -102,21 +108,23 @@ serve(async (req) => {
       });
     });
 
-    // Process documents
+    // Process documents — profiles are nested under companies
     documents?.forEach((doc: any) => {
       const expirationDate = new Date(doc.expiration_date);
       const daysUntil = Math.ceil(
         (expirationDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
       );
 
-      doc.profiles.forEach((profile: any) => {
+      const profiles = doc.companies?.profiles || [];
+
+      profiles.forEach((profile: any) => {
         if (!profile.phone) return;
 
         const phone = normalizePhoneNumber(profile.phone);
         if (!phone) return;
 
         const userData = userAlerts.get(phone) || {
-          name: profile.full_name || profile.email.split("@")[0],
+          name: profile.full_name || (profile.email ? profile.email.split("@")[0] : "User"),
           items: [],
         };
 
@@ -172,16 +180,16 @@ function normalizePhoneNumber(phone: string): string | null {
   // Remove all non-numeric characters
   const cleaned = phone.replace(/\D/g, "");
 
-  // Must be 10 or 11 digits
+  // Must be 10 or 11 digits (US numbers)
   if (cleaned.length === 10) {
-    return `+1${cleaned}`; // Assume US number
+    return `+1${cleaned}`;
   } else if (cleaned.length === 11 && cleaned.startsWith("1")) {
     return `+${cleaned}`;
   } else if (cleaned.length > 11) {
     return `+${cleaned}`;
   }
 
-  return null; // Invalid phone number
+  return null;
 }
 
 async function sendUrgentSMS(

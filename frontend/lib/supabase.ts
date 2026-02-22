@@ -71,6 +71,10 @@ export type Filing = {
   filing_date: string;
   expiration_date: string;
   status: string;
+  amount?: number;
+  amount_cents?: number;
+  confirmation_number?: string;
+  document_url?: string;
   notes?: string;
   created_at: string;
   updated_at: string;

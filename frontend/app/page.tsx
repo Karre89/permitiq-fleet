@@ -54,10 +54,10 @@ export default function Home() {
   ];
 
   const stats = [
-    { value: "500+", label: "Fleet Managers" },
-    { value: "10,000+", label: "Trucks Managed" },
-    { value: "99.9%", label: "Uptime SLA" },
-    { value: "24/7", label: "Support Available" },
+    { value: "7", label: "Filing Types Tracked" },
+    { value: "30-day", label: "Expiration Alerts" },
+    { value: "FMCSA", label: "Carrier Lookup" },
+    { value: "AI", label: "Document OCR" },
   ];
 
   return (
@@ -105,7 +105,7 @@ export default function Home() {
           <div className="text-center">
             <Badge className="mb-6 bg-blue-100 text-blue-700 border-blue-200">
               <Sparkles className="w-3 h-3 mr-1" />
-              Trusted by 500+ fleet managers
+              Fleet compliance, automated
             </Badge>
             <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6">
               Your fleet&apos;s{" "}
@@ -210,7 +210,7 @@ export default function Home() {
             Ready to simplify your fleet compliance?
           </h2>
           <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-            Join hundreds of fleet managers who have automated their compliance workflow with PermitIQ Fleet
+            Stop tracking permits in spreadsheets. Automate your compliance workflow with PermitIQ Fleet
           </p>
           <Link href="/register">
             <Button size="lg" variant="secondary" className="shadow-2xl h-14 px-8">

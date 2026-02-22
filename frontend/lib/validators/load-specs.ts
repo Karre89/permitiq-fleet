@@ -83,7 +83,7 @@ export const loadSpecsSchema = z.object({
 
   states: z
     .array(
-      z.enum(US_STATES as [string, ...string[]], {
+      z.enum(US_STATES as unknown as [string, ...string[]], {
         errorMap: () => ({ message: 'Invalid state code' })
       })
     )

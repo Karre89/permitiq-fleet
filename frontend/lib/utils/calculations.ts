@@ -122,7 +122,7 @@ export function calculateTotalMiles(
   stateData: Map<string, { miles: number; fuel: number }>
 ): number {
   let total = 0;
-  for (const data of stateData.values()) {
+  for (const data of Array.from(stateData.values())) {
     total += data.miles;
   }
   return total;
@@ -138,7 +138,7 @@ export function calculateTotalFuel(
   stateData: Map<string, { miles: number; fuel: number }>
 ): number {
   let total = 0;
-  for (const data of stateData.values()) {
+  for (const data of Array.from(stateData.values())) {
     total += data.fuel;
   }
   return total;

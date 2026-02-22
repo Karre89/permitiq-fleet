@@ -1,13 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import Anthropic from "@anthropic-ai/sdk";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || "",
 });
 
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+
 export async function POST(req: NextRequest) {
   try {
-    const { image, documentType } = await req.json();
+    // Auth check: verify Supabase JWT from Authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { image, documentType } = body;
 
     if (!image) {
       return NextResponse.json(
@@ -16,14 +37,36 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Size check: base64 string length roughly equals 4/3 * original bytes
+    if (image.length > MAX_IMAGE_SIZE * 1.37) {
+      return NextResponse.json(
+        { error: "Image too large. Maximum size is 10MB." },
+        { status: 413 }
+      );
+    }
+
     // Remove data URL prefix if present
     const base64Image = image.replace(/^data:image\/\w+;base64,/, "");
 
     // Determine media type from base64 prefix
-    const mediaType = image.match(/^data:image\/(\w+);base64,/)?.[1] || "jpeg";
+    const rawType = image.match(/^data:image\/(\w+);base64,/)?.[1] || "jpeg";
+    const typeMap: Record<string, "image/jpeg" | "image/png" | "image/gif" | "image/webp"> = {
+      jpeg: "image/jpeg",
+      jpg: "image/jpeg",
+      png: "image/png",
+      gif: "image/gif",
+      webp: "image/webp",
+    };
+    const resolvedMediaType = typeMap[rawType.toLowerCase()];
+    if (!resolvedMediaType) {
+      return NextResponse.json(
+        { error: "Unsupported image type. Use JPEG, PNG, GIF, or WebP." },
+        { status: 400 }
+      );
+    }
 
     const message = await anthropic.messages.create({
-      model: "claude-3-5-sonnet-20241022",
+      model: "claude-sonnet-4-20250514",
       max_tokens: 1024,
       messages: [
         {
@@ -33,13 +76,13 @@ export async function POST(req: NextRequest) {
               type: "image",
               source: {
                 type: "base64",
-                media_type: `image/${mediaType}`,
+                media_type: resolvedMediaType,
                 data: base64Image,
               },
             },
             {
               type: "text",
-              text: `This is a ${documentType} document. Please extract the expiration date from this document.
+              text: `This is a ${documentType || "compliance"} document. Please extract the expiration date from this document.
 
 Return ONLY the expiration date in YYYY-MM-DD format, or "NOT_FOUND" if no expiration date is visible.
 
@@ -77,7 +120,7 @@ Do not include any other text or explanation. Just the date in YYYY-MM-DD format
   } catch (error: any) {
     console.error("OCR extraction error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to extract date" },
+      { error: "Failed to extract date" },
       { status: 500 }
     );
   }

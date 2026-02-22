@@ -230,7 +230,7 @@ export default function CSVImportPage() {
       setUploading(true);
 
       // Get truck IDs from VINs
-      const vins = [...new Set(parsedData.valid.map((row) => row.vin.toUpperCase()))];
+      const vins = Array.from(new Set(parsedData.valid.map((row) => row.vin.toUpperCase())));
       const { data: trucks } = await supabase
         .from("trucks")
         .select("id, vin")
@@ -581,7 +581,7 @@ export default function CSVImportPage() {
                 <CheckCircle2 className="h-4 w-4" />
                 <AlertTitle>Ready to import</AlertTitle>
                 <AlertDescription>
-                  All {parsedData.valid.length} rows validated successfully. Click "Import Data" to create your filing.
+                  All {parsedData.valid.length} rows validated successfully. Click &quot;Import Data&quot; to create your filing.
                 </AlertDescription>
               </Alert>
             )}

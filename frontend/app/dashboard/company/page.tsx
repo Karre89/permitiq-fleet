@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   Building,
@@ -23,6 +22,8 @@ import {
   FileText,
   CheckCircle2,
   Loader2,
+  Search,
+  AlertCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -34,6 +35,57 @@ export default function CompanyPage() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<Company>>({});
+  const [dotLookupLoading, setDotLookupLoading] = useState(false);
+  const [dotLookupError, setDotLookupError] = useState<string | null>(null);
+
+  // FMCSA Carrier Lookup by DOT number
+  const handleDotLookup = async () => {
+    const dot = formData.usdot_number?.trim();
+    if (!dot || !/^\d{1,8}$/.test(dot)) {
+      setDotLookupError("Enter a valid USDOT number (1-8 digits)");
+      return;
+    }
+
+    setDotLookupLoading(true);
+    setDotLookupError(null);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch(`/api/fmcsa/lookup?dot=${dot}`, {
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Lookup failed");
+      }
+
+      const carrier = await response.json();
+
+      // Auto-fill form with FMCSA data
+      setFormData((prev) => ({
+        ...prev,
+        name: carrier.legal_name || prev.name,
+        phone: carrier.phone || prev.phone,
+        address: carrier.address || prev.address,
+        city: carrier.city || prev.city,
+        state: carrier.state || prev.state,
+        zip_code: carrier.zip_code || prev.zip_code,
+        mc_number: carrier.mc_number || prev.mc_number,
+      }));
+
+      toast({
+        title: "Carrier found",
+        description: `Auto-filled data for ${carrier.legal_name}`,
+      });
+    } catch (err: any) {
+      setDotLookupError(err.message);
+    } finally {
+      setDotLookupLoading(false);
+    }
+  };
 
   const loadCompany = useCallback(async () => {
     try {
@@ -89,7 +141,8 @@ export default function CompanyPage() {
         description: "Your company profile has been set up.",
       });
 
-      window.location.reload(); // Reload to update user data
+      // Force auth context to refresh by reloading
+      window.location.href = "/dashboard";
     } catch (err: any) {
       toast({
         variant: "destructive",
@@ -100,10 +153,6 @@ export default function CompanyPage() {
       setSaving(false);
     }
   };
-
-  useEffect(() => {
-    loadCompany();
-  }, [loadCompany]);
 
   const handleUpdateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,10 +184,6 @@ export default function CompanyPage() {
       setSaving(false);
     }
   };
-
-  useEffect(() => {
-    loadCompany();
-  }, [loadCompany]);
 
   if (loading) {
     return (
@@ -289,22 +334,52 @@ export default function CompanyPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="usdot">USDOT Number</Label>
-                    <Input
-                      id="usdot"
-                      type="text"
-                      placeholder="1234567"
-                      value={formData.usdot_number || ""}
-                      onChange={(e) => setFormData({ ...formData, usdot_number: e.target.value })}
-                      disabled={saving}
-                      className="font-mono"
-                    />
+                    <div className="flex gap-2">
+                      <Input
+                        id="usdot"
+                        type="text"
+                        placeholder="1234567"
+                        value={formData.usdot_number || ""}
+                        onChange={(e) => {
+                          setFormData({ ...formData, usdot_number: e.target.value });
+                          setDotLookupError(null);
+                        }}
+                        disabled={saving || dotLookupLoading}
+                        className="font-mono"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleDotLookup}
+                        disabled={saving || dotLookupLoading || !formData.usdot_number}
+                        className="shrink-0"
+                      >
+                        {dotLookupLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Search className="h-4 w-4" />
+                        )}
+                        <span className="ml-2 hidden sm:inline">
+                          {dotLookupLoading ? "Looking up..." : "FMCSA Lookup"}
+                        </span>
+                      </Button>
+                    </div>
+                    {dotLookupError && (
+                      <p className="text-sm text-red-600 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {dotLookupError}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Enter your DOT number and click lookup to auto-fill company info from FMCSA
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="mc">MC Number</Label>
                     <Input
                       id="mc"
                       type="text"
-                      placeholder="123456"
+                      placeholder="MC-123456"
                       value={formData.mc_number || ""}
                       onChange={(e) => setFormData({ ...formData, mc_number: e.target.value })}
                       disabled={saving}
