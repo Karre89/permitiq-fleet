@@ -340,7 +340,7 @@ export default function FilingsPage() {
                   className="text-slate-600 mb-6 leading-relaxed"
                 >
                   {filter !== "all" ? (
-                    `You don&apos;t have any ${filter.replace("_", " ")} filings at the moment. That&apos;s good news!`
+                    `You don't have any ${filter.replace("_", " ")} filings at the moment. That's good news!`
                   ) : (
                     <>
                       Start tracking your compliance filings like <ComplianceTooltip term="IFTA">IFTA</ComplianceTooltip>,{" "}

@@ -14,12 +14,13 @@ interface ComplianceChartProps {
 
 export function ComplianceChart({ data }: ComplianceChartProps) {
   const total = data.compliant + data.expiringSoon + data.overdue + data.pending;
+  const safeTotal = total || 1; // Prevent division by zero
 
   const segments = [
     {
       label: "Compliant",
       value: data.compliant,
-      percentage: (data.compliant / total) * 100,
+      percentage: (data.compliant / safeTotal) * 100,
       color: "bg-green-500",
       gradient: "from-green-400 to-green-600",
       icon: CheckCircle2,
@@ -28,7 +29,7 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
     {
       label: "Expiring Soon",
       value: data.expiringSoon,
-      percentage: (data.expiringSoon / total) * 100,
+      percentage: (data.expiringSoon / safeTotal) * 100,
       color: "bg-yellow-500",
       gradient: "from-yellow-400 to-yellow-600",
       icon: Clock,
@@ -37,7 +38,7 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
     {
       label: "Overdue",
       value: data.overdue,
-      percentage: (data.overdue / total) * 100,
+      percentage: (data.overdue / safeTotal) * 100,
       color: "bg-red-500",
       gradient: "from-red-400 to-red-600",
       icon: AlertCircle,
@@ -46,7 +47,7 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
     {
       label: "Pending",
       value: data.pending,
-      percentage: (data.pending / total) * 100,
+      percentage: (data.pending / safeTotal) * 100,
       color: "bg-gray-500",
       gradient: "from-gray-400 to-gray-600",
       icon: XCircle,
@@ -147,7 +148,7 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
                 transition={{ delay: 1.2, type: "spring", stiffness: 200 }}
                 className="text-4xl font-extrabold text-blue-900"
               >
-                {((data.compliant / total) * 100).toFixed(0)}%
+                {total === 0 ? "100" : ((data.compliant / total) * 100).toFixed(0)}%
               </motion.p>
               <span className="text-sm text-blue-600">
                 {data.compliant} of {total} compliant
@@ -178,7 +179,7 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
                 className="text-blue-600"
                 initial={{ strokeDashoffset: 200 }}
                 animate={{
-                  strokeDashoffset: 200 - (200 * (data.compliant / total)),
+                  strokeDashoffset: 200 - (200 * (data.compliant / safeTotal)),
                 }}
                 transition={{ delay: 1.3, duration: 1.5, ease: "easeOut" }}
                 style={{

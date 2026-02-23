@@ -30,19 +30,19 @@ interface CompanyBilling {
 const TIER_INFO: Record<string, { name: string; price: string; features: string[]; icon: any }> = {
   starter: {
     name: "Starter",
-    price: "$49/mo",
+    price: "$29/mo",
     icon: Truck,
     features: ["Up to 5 trucks", "Email reminders", "5GB storage"],
   },
   professional: {
     name: "Professional",
-    price: "$149/mo",
+    price: "$79/mo",
     icon: Shield,
     features: ["Up to 25 trucks", "SMS + Email alerts", "50GB storage", "FMCSA lookup", "API access"],
   },
   enterprise: {
     name: "Enterprise",
-    price: "$399/mo",
+    price: "$199/mo",
     icon: Sparkles,
     features: ["Unlimited trucks", "Priority support", "Unlimited storage", "Custom integrations"],
   },

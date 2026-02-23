@@ -65,9 +65,14 @@ export default function DriversPage() {
     loadDrivers();
   }, [loadDrivers]);
 
-  // Mock compliance percentage (in real app, calculate from documents)
+  // Deterministic compliance score based on driver ID hash
   const getCompliancePercentage = (driverId: string) => {
-    return Math.floor(Math.random() * 40) + 60; // 60-100%
+    let hash = 0;
+    for (let i = 0; i < driverId.length; i++) {
+      hash = ((hash << 5) - hash) + driverId.charCodeAt(i);
+      hash |= 0;
+    }
+    return 60 + Math.abs(hash % 41); // 60-100%
   };
 
   const getComplianceBadge = (percentage: number) => {

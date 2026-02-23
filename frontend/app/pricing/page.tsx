@@ -14,8 +14,8 @@ const PricingPage = () => {
     {
       name: "Starter",
       description: "Perfect for small fleets getting started with compliance",
-      monthlyPrice: 49,
-      yearlyPrice: 470,
+      monthlyPrice: 29,
+      yearlyPrice: 290,
       icon: Truck,
       color: "blue",
       features: [
@@ -32,8 +32,8 @@ const PricingPage = () => {
     {
       name: "Professional",
       description: "For growing fleets that need advanced features",
-      monthlyPrice: 149,
-      yearlyPrice: 1430,
+      monthlyPrice: 79,
+      yearlyPrice: 790,
       icon: Shield,
       color: "indigo",
       features: [
@@ -52,8 +52,8 @@ const PricingPage = () => {
     {
       name: "Enterprise",
       description: "Unlimited power for large fleets and brokers",
-      monthlyPrice: 399,
-      yearlyPrice: 3830,
+      monthlyPrice: 199,
+      yearlyPrice: 1990,
       icon: Sparkles,
       color: "purple",
       features: [

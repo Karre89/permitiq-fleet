@@ -200,7 +200,7 @@ export default function AlertsPage() {
                 {unreadCount} unread alert{unreadCount !== 1 ? 's' : ''}
               </span>
             ) : (
-              "You&apos;re all caught up!"
+              "You're all caught up!"
             )}
           </p>
         </div>
@@ -281,7 +281,7 @@ export default function AlertsPage() {
               <p className="text-muted-foreground">
                 {filter === "unread"
                   ? "You have no unread alerts. Great job staying on top of things!"
-                  : "You don&apos;t have any alerts yet. We&apos;ll notify you here when something needs your attention."}
+                  : "You don't have any alerts yet. We'll notify you here when something needs your attention."}
               </p>
             </div>
           </CardContent>
