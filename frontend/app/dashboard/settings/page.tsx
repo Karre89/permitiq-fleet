@@ -19,7 +19,9 @@ import {
   Smartphone,
   Lock,
   Save,
+  Plug,
 } from "lucide-react";
+import Link from "next/link";
 
 interface NotificationSettings {
   emailNotifications: boolean;
@@ -126,6 +128,28 @@ export default function SettingsPage() {
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
         <p className="text-muted-foreground mt-2">Manage your account settings and preferences</p>
       </div>
+
+      {/* Integrations Banner */}
+      <Card className="shadow-md border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50">
+        <CardContent className="py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg">
+                <Plug className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">ELD Integrations</p>
+                <p className="text-xs text-slate-500">Connect Samsara, Motive, or Geotab to auto-sync IFTA data</p>
+              </div>
+            </div>
+            <Button asChild variant="outline" size="sm" className="border-orange-300">
+              <Link href="/dashboard/settings/integrations">
+                Manage Integrations
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="notifications" className="w-full">
         <TabsList className="grid w-full grid-cols-3">

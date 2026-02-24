@@ -117,6 +117,18 @@ export type Document = {
   updated_at: string;
 };
 
+export type Integration = {
+  id: string;
+  company_id: string;
+  provider: string;
+  api_token: string;
+  is_active: boolean;
+  last_synced_at?: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
 export type IftaMileage = {
   id: string;
   company_id: string;

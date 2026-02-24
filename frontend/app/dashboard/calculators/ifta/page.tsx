@@ -45,6 +45,7 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
+  Plug,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -69,6 +70,10 @@ export default function IftaCalculatorPage() {
   const [manualRows, setManualRows] = useState<
     Array<{ jurisdiction: string; miles: string; fuel: string }>
   >([]);
+
+  // Samsara sync state
+  const [samsaraConnected, setSamsaraConnected] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   // Load data when quarter/year changes
   useEffect(() => {
@@ -106,8 +111,24 @@ export default function IftaCalculatorPage() {
       }
     };
 
+    const checkSamsara = async () => {
+      try {
+        const { data } = await supabase
+          .from("integrations")
+          .select("is_active")
+          .eq("company_id", companyId)
+          .eq("provider", "samsara")
+          .eq("is_active", true)
+          .single();
+        setSamsaraConnected(!!data);
+      } catch {
+        setSamsaraConnected(false);
+      }
+    };
+
     fetchData();
     fetchCompany();
+    checkSamsara();
   }, [user?.company_id, quarter, year]);
 
   // Combine DB data + manual rows into calculation input
@@ -215,6 +236,45 @@ export default function IftaCalculatorPage() {
     }
   };
 
+  // Sync from Samsara
+  const handleSamsaraSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/integrations/samsara", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync-ifta", quarter, year }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Sync failed");
+      }
+
+      toast({
+        title: "Samsara data synced!",
+        description: `${data.jurisdictions} jurisdictions from ${data.vehicles} vehicles.`,
+      });
+
+      // Reload mileage data
+      const { data: refreshed } = await supabase
+        .from("ifta_mileage")
+        .select("*")
+        .eq("company_id", user!.company_id)
+        .eq("quarter", quarter)
+        .eq("year", year);
+      setMileageData(refreshed || []);
+    } catch (err: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Samsara sync failed",
+        description: err instanceof Error ? err.message : "Unknown error",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   // Jurisdictions already in use (DB + manual)
   const usedJurisdictions = new Set([
     ...mileageData.map((m) => m.jurisdiction),
@@ -286,6 +346,31 @@ export default function IftaCalculatorPage() {
                 <span>No imported data for this period. Add jurisdictions manually below.</span>
               )}
             </div>
+            {/* Samsara Sync Button */}
+            {samsaraConnected ? (
+              <Button
+                onClick={handleSamsaraSync}
+                disabled={syncing}
+                variant="outline"
+                size="sm"
+                className="border-orange-300 text-orange-700 hover:bg-orange-50 whitespace-nowrap"
+              >
+                {syncing ? (
+                  <><Loader2 className="h-4 w-4 animate-spin mr-1" /> Syncing...</>
+                ) : (
+                  <><Plug className="h-4 w-4 mr-1" /> Sync Samsara</>
+                )}
+              </Button>
+            ) : (
+              <Button
+                onClick={() => router.push("/dashboard/settings/integrations")}
+                variant="outline"
+                size="sm"
+                className="whitespace-nowrap"
+              >
+                <Plug className="h-4 w-4 mr-1" /> Connect ELD
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
