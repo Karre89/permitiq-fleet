@@ -15,6 +15,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string) => Promise<void>;
+  loginWithPassword: (email: string, password: string) => Promise<void>;
   register: (data: any) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
@@ -110,6 +111,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
+  const loginWithPassword = async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) throw error;
+    if (data.user) {
+      await loadUserProfile(data.user.id);
+    }
+  };
+
   const register = async (data: any) => {
     const { data: authData, error } = await supabase.auth.signUp({
       email: data.email,
@@ -140,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         loading,
         login,
+        loginWithPassword,
         register,
         logout,
         isAuthenticated: !!user,
