@@ -116,3 +116,16 @@ export type Document = {
   created_at: string;
   updated_at: string;
 };
+
+export type IftaMileage = {
+  id: string;
+  company_id: string;
+  truck_id?: string;
+  quarter: number;
+  year: number;
+  jurisdiction: string;
+  miles: number;
+  fuel_gallons: number;
+  created_at: string;
+  updated_at: string;
+};

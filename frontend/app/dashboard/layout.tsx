@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import {
   Truck,
   LayoutDashboard,
@@ -30,6 +29,8 @@ import {
   ChevronDown,
   Calculator,
   CreditCard,
+  Clock,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,7 @@ const navigation = [
   { name: "Company", href: "/dashboard/company", icon: Building2 },
   { name: "Trucks", href: "/dashboard/trucks", icon: Truck },
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
-  { name: "Calculators", href: "/dashboard/calculators/load-axle", icon: Calculator },
+  { name: "Calculators", href: "/dashboard/calculators", icon: Calculator },
   { name: "Alerts", href: "/dashboard/alerts", icon: Bell },
   { name: "Billing", href: "/dashboard/billing", icon: CreditCard },
 ];
@@ -51,6 +52,8 @@ export default function DashboardLayout({
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [trialBannerDismissed, setTrialBannerDismissed] = useState(false);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null);
 
   // Fetch real unread alert count
   useEffect(() => {
@@ -68,6 +71,30 @@ export default function DashboardLayout({
     const interval = setInterval(fetchAlertCount, 60000);
     return () => clearInterval(interval);
   }, [user?.company_id]);
+
+  // Fetch company subscription status
+  useEffect(() => {
+    if (!user?.company_id) return;
+    const fetchSubscription = async () => {
+      const { data } = await supabase
+        .from("companies")
+        .select("subscription_status")
+        .eq("id", user.company_id)
+        .single();
+      setSubscriptionStatus(data?.subscription_status || null);
+    };
+    fetchSubscription();
+  }, [user?.company_id]);
+
+  // Calculate trial days remaining
+  const trialDaysRemaining = user?.created_at
+    ? Math.max(0, 14 - Math.floor((Date.now() - new Date(user.created_at).getTime()) / (1000 * 60 * 60 * 24)))
+    : null;
+
+  const showTrialBanner = !trialBannerDismissed
+    && trialDaysRemaining !== null
+    && trialDaysRemaining <= 7
+    && subscriptionStatus !== "active";
 
   const getInitials = (name: string | undefined) => {
     if (!name) return "U";
@@ -199,6 +226,33 @@ export default function DashboardLayout({
             </div>
           </div>
         </nav>
+
+        {/* Trial Expiration Banner */}
+        {showTrialBanner && (
+          <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Clock className="h-4 w-4" />
+                {trialDaysRemaining === 0
+                  ? "Your free trial has expired. Upgrade now to keep your data."
+                  : `Your free trial expires in ${trialDaysRemaining} day${trialDaysRemaining !== 1 ? "s" : ""}. Upgrade to keep all your data and features.`}
+              </div>
+              <div className="flex items-center gap-2">
+                <Link href="/dashboard/billing">
+                  <Button size="sm" variant="secondary" className="h-7 text-xs font-semibold">
+                    Upgrade Now
+                  </Button>
+                </Link>
+                <button
+                  onClick={() => setTrialBannerDismissed(true)}
+                  className="p-1 hover:bg-white/20 rounded transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Page Content */}
         <main className="py-8">

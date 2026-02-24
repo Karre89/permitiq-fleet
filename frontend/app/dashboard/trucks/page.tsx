@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
-import type { Truck } from "@/lib/supabase";
+import type { Truck, Filing, Document as DocType } from "@/lib/supabase";
+import { calculateTruckCompliance, getScoreColor } from "@/lib/compliance";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,7 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Truck as TruckIcon, Plus, MoreVertical, Edit, Trash2, AlertCircle, Gauge } from "lucide-react";
+import { Truck as TruckIcon, Plus, MoreVertical, Edit, Trash2, AlertCircle, Gauge, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,8 @@ export default function TrucksPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [trucks, setTrucks] = useState<Truck[]>([]);
+  const [companyFilings, setCompanyFilings] = useState<Filing[]>([]);
+  const [companyDocuments, setCompanyDocuments] = useState<DocType[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -73,6 +76,14 @@ export default function TrucksPage() {
 
       if (error) throw error;
       setTrucks(data || []);
+
+      // Fetch filings and documents for compliance scoring
+      const [filingsResult, docsResult] = await Promise.all([
+        supabase.from("filings").select("*").eq("company_id", user.company_id),
+        supabase.from("documents").select("*").eq("company_id", user.company_id),
+      ]);
+      setCompanyFilings(filingsResult.data || []);
+      setCompanyDocuments(docsResult.data || []);
     } catch (err) {
       console.error("Failed to load trucks:", err);
       toast({
@@ -180,14 +191,24 @@ export default function TrucksPage() {
             Manage your fleet of {trucks.length} {trucks.length === 1 ? "vehicle" : "vehicles"}
           </p>
         </div>
-        <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-          <Button asChild className="shadow-lg bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 glow-green">
-            <Link href="/dashboard/trucks/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Add Truck
-            </Link>
-          </Button>
-        </motion.div>
+        <div className="flex gap-2">
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+            <Button asChild variant="outline" className="shadow-md">
+              <Link href="/dashboard/trucks/import">
+                <Upload className="mr-2 h-4 w-4" />
+                Import CSV
+              </Link>
+            </Button>
+          </motion.div>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+            <Button asChild className="shadow-lg bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 glow-green">
+              <Link href="/dashboard/trucks/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Add Truck
+              </Link>
+            </Button>
+          </motion.div>
+        </div>
       </motion.div>
 
       {/* Filter Tabs */}
@@ -310,6 +331,7 @@ export default function TrucksPage() {
                     <TableHead>License Plate</TableHead>
                     <TableHead>State</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Compliance</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -350,6 +372,21 @@ export default function TrucksPage() {
                           >
                             {truck.status}
                           </Badge>
+                        </TableCell>
+                        <TableCell>
+                          {(() => {
+                            const score = calculateTruckCompliance(truck, companyFilings, companyDocuments);
+                            const colors = getScoreColor(score.score);
+                            return (
+                              <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-semibold ${colors.bg} ${colors.text}`}>
+                                <div className={`w-2 h-2 rounded-full ${colors.dot}`} />
+                                {score.score}%
+                                <span className="font-normal opacity-75">
+                                  ({score.compliantCount}/{score.totalCount})
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell className="text-right">
                           <DropdownMenu>

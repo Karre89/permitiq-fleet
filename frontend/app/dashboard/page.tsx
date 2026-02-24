@@ -32,6 +32,8 @@ import {
 import { OnboardingTour } from "@/components/onboarding-tour";
 import { PlanBanner } from "@/components/plan-banner";
 import { ComplianceChart } from "@/components/compliance-chart";
+import { FleetComplianceScore } from "@/components/fleet-compliance-score";
+import type { Truck as TruckType, Document as DocType } from "@/lib/supabase";
 
 interface DashboardStats {
   total_filings: number;
@@ -149,6 +151,9 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentFilings, setRecentFilings] = useState<Filing[]>([]);
+  const [allFilingsData, setAllFilingsData] = useState<Filing[]>([]);
+  const [allTrucks, setAllTrucks] = useState<TruckType[]>([]);
+  const [allDocuments, setAllDocuments] = useState<DocType[]>([]);
   const [recentAlerts, setRecentAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -178,11 +183,15 @@ export default function DashboardPage() {
       });
       const allOverdueAndExpiring = [...expired, ...expiringSoon].slice(0, 10);
 
-      // Get counts in parallel
-      const [trucksCount, alertsCount] = await Promise.all([
-        supabase.from("trucks").select("*", { count: "exact", head: true }).eq("company_id", user.company_id),
+      // Get trucks, documents, and alert counts in parallel
+      const [trucksResult, docsResult, alertsCount] = await Promise.all([
+        supabase.from("trucks").select("*").eq("company_id", user.company_id).eq("status", "active"),
+        supabase.from("documents").select("*").eq("company_id", user.company_id),
         supabase.from("alerts").select("*", { count: "exact", head: true }).eq("company_id", user.company_id).eq("is_read", false),
       ]);
+
+      setAllTrucks(trucksResult.data || []);
+      setAllDocuments(docsResult.data || []);
 
       // Get recent alerts
       const { data: alerts } = await supabase
@@ -193,11 +202,12 @@ export default function DashboardPage() {
         .order("created_at", { ascending: false })
         .limit(5);
 
+      setAllFilingsData(allFilings || []);
       setStats({
         total_filings: allFilings?.length || 0,
         expiring_soon: expiringSoon.length,
         expired: expired.length,
-        total_trucks: trucksCount.count || 0,
+        total_trucks: trucksResult.data?.length || 0,
         unread_alerts: alertsCount.count || 0,
         green: (allFilings || []).filter(f => f.status === "filed").length,
         yellow: expiringSoon.length,
@@ -488,6 +498,15 @@ export default function DashboardPage() {
           href="/dashboard/trucks"
         />
       </div>
+
+      {/* Fleet Compliance Score */}
+      {!loading && (
+        <FleetComplianceScore
+          trucks={allTrucks}
+          filings={allFilingsData}
+          documents={allDocuments}
+        />
+      )}
 
       {/* 30-Day Timeline Widget */}
       <Card className="shadow-lg border-indigo-200">

@@ -27,24 +27,49 @@ interface CompanyBilling {
   stripe_customer_id: string | null;
 }
 
-const TIER_INFO: Record<string, { name: string; price: string; features: string[]; icon: any }> = {
-  starter: {
-    name: "Starter",
+const TIER_INFO: Record<string, { name: string; price: string; perTruck: boolean; features: string[]; icon: any }> = {
+  owner_operator: {
+    name: "Owner-Operator",
     price: "$29/mo",
+    perTruck: false,
+    icon: Truck,
+    features: ["Up to 3 trucks", "Email reminders", "1GB storage"],
+  },
+  small_fleet: {
+    name: "Small Fleet",
+    price: "$12/truck/mo",
+    perTruck: true,
+    icon: Shield,
+    features: ["Up to 25 trucks", "Priority support", "10GB storage", "CSV/ELD import", "File For Me service"],
+  },
+  mid_fleet: {
+    name: "Mid Fleet",
+    price: "$10/truck/mo",
+    perTruck: true,
+    icon: Shield,
+    features: ["Up to 100 trucks", "API access", "50GB storage", "Custom reports", "Dedicated onboarding"],
+  },
+  enterprise: {
+    name: "Enterprise",
+    price: "$8/truck/mo",
+    perTruck: true,
+    icon: Sparkles,
+    features: ["Unlimited trucks", "Priority support", "Unlimited storage", "Custom integrations", "SSO"],
+  },
+  // Legacy tier mappings for existing subscribers
+  starter: {
+    name: "Starter (Legacy)",
+    price: "$29/mo",
+    perTruck: false,
     icon: Truck,
     features: ["Up to 5 trucks", "Email reminders", "5GB storage"],
   },
   professional: {
-    name: "Professional",
+    name: "Professional (Legacy)",
     price: "$79/mo",
+    perTruck: false,
     icon: Shield,
-    features: ["Up to 25 trucks", "SMS + Email alerts", "50GB storage", "FMCSA lookup", "API access"],
-  },
-  enterprise: {
-    name: "Enterprise",
-    price: "$199/mo",
-    icon: Sparkles,
-    features: ["Unlimited trucks", "Priority support", "Unlimited storage", "Custom integrations"],
+    features: ["Up to 25 trucks", "SMS + Email alerts", "50GB storage"],
   },
 };
 
@@ -206,8 +231,12 @@ export default function BillingPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {Object.entries(TIER_INFO)
                 .filter(([key]) => {
-                  const order = ["starter", "professional", "enterprise"];
-                  return order.indexOf(key) > order.indexOf(currentTier);
+                  const order = ["owner_operator", "small_fleet", "mid_fleet", "enterprise"];
+                  const currentIdx = order.indexOf(currentTier);
+                  // For legacy tiers, map them to equivalent position
+                  const legacyMap: Record<string, number> = { starter: 0, professional: 1 };
+                  const idx = currentIdx >= 0 ? currentIdx : (legacyMap[currentTier] ?? -1);
+                  return order.indexOf(key) > idx;
                 })
                 .map(([key, info]) => {
                   const Icon = info.icon;

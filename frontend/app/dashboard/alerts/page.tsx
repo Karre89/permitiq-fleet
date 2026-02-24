@@ -10,6 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Bell,
   AlertCircle,
   AlertTriangle,
@@ -22,6 +30,8 @@ import {
   Calendar,
   Circle,
   CheckCheck,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -31,6 +41,9 @@ export default function AlertsPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
+  const [fileForMeDialogOpen, setFileForMeDialogOpen] = useState(false);
+  const [fileForMeAlert, setFileForMeAlert] = useState<Alert | null>(null);
+  const [submittingRequest, setSubmittingRequest] = useState(false);
 
   const loadAlerts = useCallback(async () => {
     if (!user?.company_id) return;
@@ -116,6 +129,57 @@ export default function AlertsPage() {
       });
     }
   };
+
+  const handleFileForMeClick = (alert: Alert) => {
+    setFileForMeAlert(alert);
+    setFileForMeDialogOpen(true);
+  };
+
+  const handleFileForMeConfirm = async () => {
+    if (!fileForMeAlert || !user?.company_id) return;
+
+    try {
+      setSubmittingRequest(true);
+
+      const filingType = fileForMeAlert.alert_type === "filing_reminder" ? "filing" :
+        fileForMeAlert.alert_type === "expiration_warning" ? "renewal" : "general";
+
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      const response = await fetch("/api/stripe/file-for-me", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authSession?.access_token}`,
+        },
+        body: JSON.stringify({
+          filing_id: fileForMeAlert.filing_id || null,
+          filing_type: filingType,
+          expiration_date: null,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create checkout");
+      }
+
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "Payment failed",
+        description: err.message || "Failed to start payment. Please try again.",
+      });
+      setSubmittingRequest(false);
+      setFileForMeDialogOpen(false);
+      setFileForMeAlert(null);
+    }
+  };
+
+  const isFilingAlert = (type: string) =>
+    type === "filing_reminder" || type === "expiration_warning";
 
   const getPriorityBadgeVariant = (priority: string): "default" | "secondary" | "destructive" | "outline" => {
     const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -210,6 +274,15 @@ export default function AlertsPage() {
             Mark All as Read
           </Button>
         )}
+      </div>
+
+      {/* Liability Disclaimer */}
+      <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50/50 p-4">
+        <Info className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+        <p className="text-sm text-blue-800">
+          Alerts are provided as a convenience to help you track compliance deadlines. Always verify filing dates and requirements independently. See our{" "}
+          <a href="/terms" className="underline font-medium hover:text-blue-900">Terms of Service</a> for details.
+        </p>
       </div>
 
       {/* Stats Cards */}
@@ -334,16 +407,29 @@ export default function AlertsPage() {
                           </p>
                         </div>
 
-                        {!alert.is_read && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => markAsRead(alert.id)}
-                          >
-                            <CheckCircle2 className="h-4 w-4 mr-2" />
-                            Mark as Read
-                          </Button>
-                        )}
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {isFilingAlert(alert.alert_type) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-indigo-700 border-indigo-300 hover:bg-indigo-50"
+                              onClick={() => handleFileForMeClick(alert)}
+                            >
+                              <Sparkles className="h-4 w-4 mr-2" />
+                              File For Me
+                            </Button>
+                          )}
+                          {!alert.is_read && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => markAsRead(alert.id)}
+                            >
+                              <CheckCircle2 className="h-4 w-4 mr-2" />
+                              Mark as Read
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -353,6 +439,60 @@ export default function AlertsPage() {
           })}
         </div>
       )}
+
+      {/* File For Me Dialog */}
+      <Dialog open={fileForMeDialogOpen} onOpenChange={setFileForMeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-indigo-600" />
+              File For Me Service
+            </DialogTitle>
+            <DialogDescription>
+              Let our compliance team handle this filing for you. We will file it within 2 business days.
+            </DialogDescription>
+          </DialogHeader>
+          {fileForMeAlert && (
+            <div className="space-y-4 py-2">
+              <div className="text-sm">
+                <p className="text-muted-foreground">Alert</p>
+                <p className="font-semibold">{fileForMeAlert.message}</p>
+              </div>
+              <div className="flex items-center justify-between p-4 rounded-lg bg-indigo-50 border border-indigo-200">
+                <span className="font-medium text-indigo-900">Service Fee</span>
+                <span className="text-2xl font-bold text-indigo-900">$150</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                By requesting this service, you authorize our team to file on your behalf.
+                You remain responsible for verifying the filing is completed correctly.
+                See our <a href="/terms" className="underline">Terms of Service</a>.
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFileForMeDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleFileForMeConfirm}
+              disabled={submittingRequest}
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+            >
+              {submittingRequest ? (
+                <>
+                  <Zap className="mr-2 h-4 w-4 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Request Filing Service
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

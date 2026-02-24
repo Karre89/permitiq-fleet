@@ -55,6 +55,94 @@ interface ParsedData {
   errors: ValidationError[];
 }
 
+// ELD provider column mappings — maps provider-specific headers to our standard format
+const ELD_PROVIDERS: Record<string, { label: string; columns: Record<string, string> }> = {
+  samsara: {
+    label: "Samsara",
+    columns: {
+      date: "date",
+      vehicle_name: "vin",
+      vehicle_vin: "vin",
+      state: "state",
+      jurisdiction: "state",
+      odometer_miles: "miles",
+      miles_driven: "miles",
+      fuel_gallons: "fuel",
+      fuel_consumed_gal: "fuel",
+    },
+  },
+  motive: {
+    label: "Motive (KeepTruckin)",
+    columns: {
+      trip_date: "date",
+      date: "date",
+      vehicle_id: "vin",
+      vin: "vin",
+      jurisdiction: "state",
+      state: "state",
+      distance: "miles",
+      miles: "miles",
+      fuel_purchased: "fuel",
+      fuel: "fuel",
+    },
+  },
+  geotab: {
+    label: "Geotab",
+    columns: {
+      date_time: "date",
+      date: "date",
+      device_name: "vin",
+      serial_number: "vin",
+      vin: "vin",
+      zone: "state",
+      state: "state",
+      distance_mi: "miles",
+      distance_km: "miles", // will need conversion flag
+      miles: "miles",
+      fuel_used_gal: "fuel",
+      fuel_used_l: "fuel", // will need conversion flag
+      fuel: "fuel",
+    },
+  },
+  custom: {
+    label: "Other / Custom",
+    columns: {},
+  },
+};
+
+// Try to detect provider from CSV headers
+function detectProvider(headers: string[]): string | null {
+  const normalized = headers.map((h) => h.toLowerCase().trim().replace(/\s+/g, "_"));
+
+  // Samsara signatures
+  if (normalized.some((h) => h.includes("vehicle_name") || h.includes("odometer_miles") || h.includes("fuel_consumed_gal"))) {
+    return "samsara";
+  }
+  // Motive signatures
+  if (normalized.some((h) => h.includes("trip_date") || h.includes("fuel_purchased"))) {
+    return "motive";
+  }
+  // Geotab signatures
+  if (normalized.some((h) => h.includes("device_name") || h.includes("date_time") || h.includes("distance_km"))) {
+    return "geotab";
+  }
+  // Generic match — already has our standard columns
+  const standard = ["date", "vin", "state", "miles", "fuel"];
+  if (standard.every((col) => normalized.includes(col))) {
+    return "custom";
+  }
+  return null;
+}
+
+// Map provider headers to standard headers
+function mapHeaders(headers: string[], provider: string): string[] {
+  const mapping = ELD_PROVIDERS[provider]?.columns || {};
+  return headers.map((h) => {
+    const normalized = h.toLowerCase().trim().replace(/\s+/g, "_");
+    return mapping[normalized] || normalized;
+  });
+}
+
 export default function CSVImportPage() {
   const router = useRouter();
   const { user } = useAuth();
@@ -67,6 +155,8 @@ export default function CSVImportPage() {
   const [filingType, setFilingType] = useState<string>("ifta");
   const [quarter, setQuarter] = useState<string>("");
   const [year, setYear] = useState<string>(new Date().getFullYear().toString());
+  const [eldProvider, setEldProvider] = useState<string>("custom");
+  const [detectedProvider, setDetectedProvider] = useState<string | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -97,14 +187,35 @@ export default function CSVImportPage() {
       }
 
       // Parse header
-      const header = lines[0].toLowerCase().split(",").map((h) => h.trim());
+      const rawHeader = lines[0].split(",").map((h) => h.trim());
+
+      // Auto-detect ELD provider if not manually selected
+      const detected = detectProvider(rawHeader);
+      if (detected && eldProvider === "custom") {
+        setDetectedProvider(detected);
+        setEldProvider(detected);
+        if (detected !== "custom") {
+          toast({
+            title: `Detected ${ELD_PROVIDERS[detected].label} format`,
+            description: "Column mapping applied automatically",
+          });
+        }
+      }
+
+      // Map headers using provider mapping
+      const activeProvider = detected && eldProvider === "custom" ? detected : eldProvider;
+      const header = activeProvider !== "custom"
+        ? mapHeaders(rawHeader, activeProvider)
+        : rawHeader.map((h) => h.toLowerCase().trim());
+
       const requiredColumns = ["date", "vin", "state", "miles", "fuel"];
 
       // Validate header
       const missingColumns = requiredColumns.filter((col) => !header.includes(col));
       if (missingColumns.length > 0) {
         throw new Error(
-          `Missing required columns: ${missingColumns.join(", ")}. Expected: ${requiredColumns.join(", ")}`
+          `Missing required columns: ${missingColumns.join(", ")}. Expected: ${requiredColumns.join(", ")}. ` +
+          `Try selecting your ELD provider above for automatic column mapping.`
         );
       }
 
@@ -279,12 +390,53 @@ export default function CSVImportPage() {
 
       if (filingError) throw filingError;
 
+      // Save per-jurisdiction data to ifta_mileage table for IFTA calculator
+      if (filingType === "ifta" && quarter) {
+        const mileageRows = Array.from(stateData.entries()).map(
+          ([state, { miles: stateMiles, fuel: stateFuel }]) => ({
+            company_id: user.company_id,
+            truck_id: null,
+            quarter: parseInt(quarter),
+            year: parseInt(year),
+            jurisdiction: state,
+            miles: stateMiles,
+            fuel_gallons: stateFuel,
+          }),
+        );
+
+        // Upsert: on conflict, add to existing values
+        for (const row of mileageRows) {
+          const { data: existing } = await supabase
+            .from("ifta_mileage")
+            .select("id, miles, fuel_gallons")
+            .eq("company_id", row.company_id)
+            .eq("quarter", row.quarter)
+            .eq("year", row.year)
+            .eq("jurisdiction", row.jurisdiction)
+            .is("truck_id", null)
+            .maybeSingle();
+
+          if (existing) {
+            await supabase
+              .from("ifta_mileage")
+              .update({
+                miles: Number(existing.miles) + row.miles,
+                fuel_gallons: Number(existing.fuel_gallons) + row.fuel_gallons,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", existing.id);
+          } else {
+            await supabase.from("ifta_mileage").insert([row]);
+          }
+        }
+      }
+
       toast({
         title: "Import successful",
-        description: `Created ${filingType.toUpperCase()} filing with ${parsedData.valid.length} records`,
+        description: `Created ${filingType.toUpperCase()} filing with ${parsedData.valid.length} records${filingType === "ifta" ? " — data saved for IFTA calculator" : ""}`,
       });
 
-      router.push("/dashboard/filings");
+      router.push(filingType === "ifta" ? "/dashboard/calculators/ifta" : "/dashboard/filings");
     } catch (err: any) {
       toast({
         variant: "destructive",
@@ -348,12 +500,51 @@ export default function CSVImportPage() {
         </div>
       </div>
 
+      {/* ELD Provider Selection */}
+      <Card className="shadow-md border-blue-200 bg-blue-50/30">
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex-1">
+              <Label className="text-sm font-medium mb-2 block">ELD Provider</Label>
+              <Select value={eldProvider} onValueChange={(v) => { setEldProvider(v); setDetectedProvider(null); }}>
+                <SelectTrigger className="bg-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ELD_PROVIDERS).map(([key, provider]) => (
+                    <SelectItem key={key} value={key}>{provider.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex-1 text-sm text-slate-600">
+              {eldProvider === "custom" ? (
+                <p>Upload a CSV with columns: <strong>date, vin, state, miles, fuel</strong></p>
+              ) : (
+                <p>
+                  We will automatically map {ELD_PROVIDERS[eldProvider].label} column names to our format.
+                  {detectedProvider && detectedProvider !== "custom" && (
+                    <span className="ml-1 inline-flex items-center gap-1 text-green-700 font-medium">
+                      <CheckCircle2 className="h-3 w-3" /> Auto-detected
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Instructions */}
       <Alert>
         <FileText className="h-4 w-4" />
-        <AlertTitle>CSV Format Requirements</AlertTitle>
+        <AlertTitle>CSV Format</AlertTitle>
         <AlertDescription>
-          Your CSV must include these columns: <strong>date, vin, state, miles, fuel</strong>.
+          {eldProvider !== "custom" ? (
+            <>Export your trip/fuel data from {ELD_PROVIDERS[eldProvider].label} as CSV and upload it below. Columns will be mapped automatically.</>
+          ) : (
+            <>Your CSV must include these columns: <strong>date, vin, state, miles, fuel</strong>.</>
+          )}
           <br />
           Date format: YYYY-MM-DD | VIN: 17 characters | State: 2-letter code | Miles &amp; Fuel: Numbers
           <br />

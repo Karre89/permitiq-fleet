@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { stripe, PRICE_IDS } from "@/lib/stripe";
+import { stripe, PRICE_IDS, FLAT_RATE_TIERS } from "@/lib/stripe";
 
 export async function POST(req: NextRequest) {
   // Auth check
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { plan, billing } = body;
+  const { plan, billing, truckCount } = body;
 
   // Validate plan and billing cycle
   const priceKey = `${plan}_${billing}` as keyof typeof PRICE_IDS;
@@ -29,6 +29,17 @@ export async function POST(req: NextRequest) {
   if (!priceId) {
     return NextResponse.json(
       { error: "Invalid plan or billing cycle" },
+      { status: 400 }
+    );
+  }
+
+  // Per-truck tiers require a truck count
+  const isFlat = FLAT_RATE_TIERS.includes(plan);
+  const quantity = isFlat ? 1 : (truckCount || 1);
+
+  if (!isFlat && (!truckCount || truckCount < 1)) {
+    return NextResponse.json(
+      { error: "Truck count is required for fleet plans" },
       { status: 400 }
     );
   }
@@ -81,7 +92,7 @@ export async function POST(req: NextRequest) {
       customer: customerId,
       mode: "subscription",
       payment_method_types: ["card"],
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [{ price: priceId, quantity }],
       success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?billing=success`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/pricing?billing=cancelled`,
       subscription_data: {

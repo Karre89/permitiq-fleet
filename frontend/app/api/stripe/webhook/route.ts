@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
             session.subscription as string,
           );
           const priceId = subscription.items.data[0]?.price.id || "";
-          const tier = PLAN_TIER_MAP[priceId] || "starter";
+          const tier = PLAN_TIER_MAP[priceId] || "owner_operator";
 
           await supabase
             .from("companies")
@@ -51,6 +51,19 @@ export async function POST(req: NextRequest) {
             .eq("id", companyId);
 
           console.log(`Company ${companyId} subscribed to ${tier}`);
+        } else if (companyId && session.metadata?.type === "file_for_me") {
+          // One-time File-for-Me payment completed
+          await supabase.from("filing_requests").insert([{
+            company_id: companyId,
+            filing_id: session.metadata.filing_id || null,
+            filing_type: session.metadata.filing_type || "general",
+            expiration_date: session.metadata.expiration_date || null,
+            status: "pending",
+            price_cents: 15000,
+            stripe_payment_intent_id: session.payment_intent as string,
+            notes: `Paid via Stripe. Session: ${session.id}`,
+          }]);
+          console.log(`File-for-Me payment completed for company ${companyId}`);
         }
         break;
       }
@@ -60,7 +73,7 @@ export async function POST(req: NextRequest) {
         const companyId = subscription.metadata?.company_id;
         if (companyId) {
           const priceId = subscription.items.data[0]?.price.id || "";
-          const tier = PLAN_TIER_MAP[priceId] || "starter";
+          const tier = PLAN_TIER_MAP[priceId] || "owner_operator";
           const status = subscription.status === "active" || subscription.status === "trialing"
             ? "active"
             : subscription.status;
@@ -85,7 +98,7 @@ export async function POST(req: NextRequest) {
           await supabase
             .from("companies")
             .update({
-              subscription_tier: "starter",
+              subscription_tier: "free",
               subscription_status: "cancelled",
             })
             .eq("id", companyId);

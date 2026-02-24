@@ -23,20 +23,32 @@ export const stripe = new Proxy({} as Stripe, {
 });
 
 // Price IDs — set these in environment variables after creating products in Stripe Dashboard
+// Per-truck pricing: owner_operator is flat rate, others are per-unit (quantity = truck count)
 export const PRICE_IDS = {
-  starter_monthly: process.env.STRIPE_PRICE_STARTER_MONTHLY || "",
-  starter_yearly: process.env.STRIPE_PRICE_STARTER_YEARLY || "",
-  professional_monthly: process.env.STRIPE_PRICE_PROFESSIONAL_MONTHLY || "",
-  professional_yearly: process.env.STRIPE_PRICE_PROFESSIONAL_YEARLY || "",
+  owner_operator_monthly: process.env.STRIPE_PRICE_OWNER_OPERATOR_MONTHLY || "",
+  owner_operator_yearly: process.env.STRIPE_PRICE_OWNER_OPERATOR_YEARLY || "",
+  small_fleet_monthly: process.env.STRIPE_PRICE_SMALL_FLEET_MONTHLY || "",
+  small_fleet_yearly: process.env.STRIPE_PRICE_SMALL_FLEET_YEARLY || "",
+  mid_fleet_monthly: process.env.STRIPE_PRICE_MID_FLEET_MONTHLY || "",
+  mid_fleet_yearly: process.env.STRIPE_PRICE_MID_FLEET_YEARLY || "",
   enterprise_monthly: process.env.STRIPE_PRICE_ENTERPRISE_MONTHLY || "",
   enterprise_yearly: process.env.STRIPE_PRICE_ENTERPRISE_YEARLY || "",
 };
 
+// Flat-rate tiers (quantity always 1)
+const FLAT_RATE_TIERS = ["owner_operator"];
+export { FLAT_RATE_TIERS };
+
+// File-for-Me one-time payment ($150)
+export const FILE_FOR_ME_PRICE_ID = process.env.STRIPE_PRICE_FILE_FOR_ME || "";
+
 export const PLAN_TIER_MAP: Record<string, string> = {
-  [PRICE_IDS.starter_monthly]: "starter",
-  [PRICE_IDS.starter_yearly]: "starter",
-  [PRICE_IDS.professional_monthly]: "professional",
-  [PRICE_IDS.professional_yearly]: "professional",
+  [PRICE_IDS.owner_operator_monthly]: "owner_operator",
+  [PRICE_IDS.owner_operator_yearly]: "owner_operator",
+  [PRICE_IDS.small_fleet_monthly]: "small_fleet",
+  [PRICE_IDS.small_fleet_yearly]: "small_fleet",
+  [PRICE_IDS.mid_fleet_monthly]: "mid_fleet",
+  [PRICE_IDS.mid_fleet_yearly]: "mid_fleet",
   [PRICE_IDS.enterprise_monthly]: "enterprise",
   [PRICE_IDS.enterprise_yearly]: "enterprise",
 };

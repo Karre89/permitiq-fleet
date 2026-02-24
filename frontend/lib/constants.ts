@@ -328,31 +328,48 @@ export const CSV_PATTERNS = {
 // ============================================================================
 
 /**
- * Subscription tier definitions
+ * Subscription tier definitions (per-truck pricing model)
  */
 export const SUBSCRIPTION_TIERS = {
-  STARTER: "starter",
-  PRO: "pro",
+  OWNER_OPERATOR: "owner_operator",
+  SMALL_FLEET: "small_fleet",
+  MID_FLEET: "mid_fleet",
   ENTERPRISE: "enterprise",
 } as const;
 
 export type SubscriptionTier = typeof SUBSCRIPTION_TIERS[keyof typeof SUBSCRIPTION_TIERS];
 
 /**
+ * Per-truck pricing (cents)
+ */
+export const TIER_PRICING = {
+  [SUBSCRIPTION_TIERS.OWNER_OPERATOR]: { flatMonthly: 2900, perTruck: 0 },
+  [SUBSCRIPTION_TIERS.SMALL_FLEET]: { flatMonthly: 0, perTruck: 1200 },
+  [SUBSCRIPTION_TIERS.MID_FLEET]: { flatMonthly: 0, perTruck: 1000 },
+  [SUBSCRIPTION_TIERS.ENTERPRISE]: { flatMonthly: 0, perTruck: 800 },
+} as const;
+
+/**
  * Subscription tier limits
  */
 export const TIER_LIMITS = {
-  [SUBSCRIPTION_TIERS.STARTER]: {
-    trucks: 5,
-    drivers: 5,
-    users: 2,
+  [SUBSCRIPTION_TIERS.OWNER_OPERATOR]: {
+    trucks: 3,
+    drivers: 3,
+    users: 1,
     storage_gb: 1,
   },
-  [SUBSCRIPTION_TIERS.PRO]: {
+  [SUBSCRIPTION_TIERS.SMALL_FLEET]: {
     trucks: 25,
     drivers: 25,
-    users: 10,
+    users: 5,
     storage_gb: 10,
+  },
+  [SUBSCRIPTION_TIERS.MID_FLEET]: {
+    trucks: 100,
+    drivers: 100,
+    users: 20,
+    storage_gb: 50,
   },
   [SUBSCRIPTION_TIERS.ENTERPRISE]: {
     trucks: Infinity,

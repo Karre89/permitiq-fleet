@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import type { Filing } from "@/lib/supabase";
@@ -49,11 +50,34 @@ import { useToast } from "@/hooks/use-toast";
 export default function FilingsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   const [filings, setFilings] = useState<Filing[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [filingToDelete, setFilingToDelete] = useState<string | null>(null);
+  const [fileForMeDialogOpen, setFileForMeDialogOpen] = useState(false);
+  const [fileForMeFiling, setFileForMeFiling] = useState<Filing | null>(null);
+  const [submittingRequest, setSubmittingRequest] = useState(false);
+
+  // Detect File-for-Me payment success/cancel from Stripe redirect
+  useEffect(() => {
+    const status = searchParams.get("file_for_me");
+    if (status === "success") {
+      toast({
+        title: "Payment successful!",
+        description: "Your filing request has been submitted. We'll handle it within 2 business days.",
+      });
+      window.history.replaceState({}, "", "/dashboard/filings");
+    } else if (status === "cancelled") {
+      toast({
+        variant: "destructive",
+        title: "Payment cancelled",
+        description: "Your filing request was not submitted.",
+      });
+      window.history.replaceState({}, "", "/dashboard/filings");
+    }
+  }, [searchParams, toast]);
 
   const loadFilings = useCallback(async () => {
     if (!user?.company_id) return;
@@ -150,6 +174,51 @@ export default function FilingsPage() {
     } finally {
       setDeleteDialogOpen(false);
       setFilingToDelete(null);
+    }
+  };
+
+  const handleFileForMeClick = (filing: Filing) => {
+    setFileForMeFiling(filing);
+    setFileForMeDialogOpen(true);
+  };
+
+  const handleFileForMeConfirm = async () => {
+    if (!fileForMeFiling || !user?.company_id) return;
+
+    try {
+      setSubmittingRequest(true);
+
+      const { data: { session: authSession } } = await supabase.auth.getSession();
+      const response = await fetch("/api/stripe/file-for-me", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authSession?.access_token}`,
+        },
+        body: JSON.stringify({
+          filing_id: fileForMeFiling.id,
+          filing_type: fileForMeFiling.filing_type,
+          expiration_date: fileForMeFiling.expiration_date,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create checkout");
+      }
+
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "Payment failed",
+        description: err.message || "Failed to start payment. Please try again.",
+      });
+      setSubmittingRequest(false);
+      setFileForMeDialogOpen(false);
+      setFileForMeFiling(null);
     }
   };
 
@@ -279,6 +348,55 @@ export default function FilingsPage() {
           </motion.div>
         ))}
       </div>
+
+      {/* IFTA Quarter Awareness */}
+      {(() => {
+        const now = new Date();
+        const month = now.getMonth();
+        const year = now.getFullYear();
+        // IFTA quarters: Q1 (Jan-Mar) due Apr 30, Q2 (Apr-Jun) due Jul 31, Q3 (Jul-Sep) due Oct 31, Q4 (Oct-Dec) due Jan 31 next year
+        const quarters = [
+          { q: "Q1", months: "Jan - Mar", deadline: new Date(year, 3, 30) },
+          { q: "Q2", months: "Apr - Jun", deadline: new Date(year, 6, 31) },
+          { q: "Q3", months: "Jul - Sep", deadline: new Date(year, 9, 31) },
+          { q: "Q4", months: "Oct - Dec", deadline: new Date(year + 1, 0, 31) },
+        ];
+        const currentQ = quarters[Math.floor(month / 3)];
+        const daysUntilDeadline = Math.ceil((currentQ.deadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        const isUrgent = daysUntilDeadline <= 30;
+        const hasIftaFiling = filings.some(f => f.filing_type === "ifta");
+
+        return (
+          <Card className={`${isUrgent ? "border-orange-300 bg-orange-50/50" : "border-indigo-200 bg-indigo-50/30"}`}>
+            <CardContent className="py-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`p-2 rounded-lg ${isUrgent ? "bg-gradient-to-br from-orange-500 to-orange-600" : "bg-gradient-to-br from-indigo-500 to-indigo-600"}`}>
+                    <Calendar className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">
+                      IFTA {currentQ.q} ({currentQ.months} {year})
+                    </p>
+                    <p className={`text-xs ${isUrgent ? "text-orange-700" : "text-muted-foreground"}`}>
+                      Due {currentQ.deadline.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                      {" "}— {daysUntilDeadline} day{daysUntilDeadline !== 1 ? "s" : ""} remaining
+                    </p>
+                  </div>
+                </div>
+                {!hasIftaFiling && (
+                  <Link href="/dashboard/filings/new">
+                    <Button size="sm" variant={isUrgent ? "default" : "outline"} className={isUrgent ? "bg-orange-600 hover:bg-orange-700" : ""}>
+                      <Plus className="h-3 w-3 mr-1" />
+                      Add IFTA Filing
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* Filter Tabs */}
       <Tabs value={filter} onValueChange={setFilter} className="w-full">
@@ -471,6 +589,16 @@ export default function FilingsPage() {
                               Edit
                             </Link>
                           </DropdownMenuItem>
+                          {(filing.status === "pending" || filing.status === "expiring_soon" || filing.status === "expired") && (
+                            <DropdownMenuItem
+                              onClick={() => handleFileForMeClick(filing)}
+                              className="text-indigo-600 focus:text-indigo-700"
+                            >
+                              <Sparkles className="mr-2 h-4 w-4" />
+                              File For Me — $150
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuSeparator />
                           <DropdownMenuItem
                             onClick={() => handleDeleteClick(filing.id)}
                             className="text-red-600 focus:text-red-700"
@@ -504,6 +632,66 @@ export default function FilingsPage() {
             </Button>
             <Button variant="destructive" onClick={handleDeleteConfirm}>
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* File For Me Dialog */}
+      <Dialog open={fileForMeDialogOpen} onOpenChange={setFileForMeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-indigo-600" />
+              File For Me Service
+            </DialogTitle>
+            <DialogDescription>
+              Let our compliance team handle this filing for you. We will file it within 2 business days.
+            </DialogDescription>
+          </DialogHeader>
+          {fileForMeFiling && (
+            <div className="space-y-4 py-2">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-muted-foreground">Filing Type</p>
+                  <p className="font-semibold uppercase">{fileForMeFiling.filing_type}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Expiration Date</p>
+                  <p className="font-semibold">{formatDate(fileForMeFiling.expiration_date)}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-4 rounded-lg bg-indigo-50 border border-indigo-200">
+                <span className="font-medium text-indigo-900">Service Fee</span>
+                <span className="text-2xl font-bold text-indigo-900">$150</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                By requesting this service, you authorize our team to file on your behalf.
+                You remain responsible for verifying the filing is completed correctly.
+                See our <a href="/terms" className="underline">Terms of Service</a>.
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setFileForMeDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleFileForMeConfirm}
+              disabled={submittingRequest}
+              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+            >
+              {submittingRequest ? (
+                <>
+                  <Zap className="mr-2 h-4 w-4 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Request Filing Service
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
