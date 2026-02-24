@@ -280,7 +280,7 @@ export default function FilingsPage() {
         </div>
         <div className="flex gap-3">
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <Link href="/dashboard/filings/import">
+            <Link href="/dashboard/csv-import">
               <Button variant="outline" className="shadow-md border-blue-300 hover:bg-blue-50">
                 <FileText className="mr-2 h-4 w-4" />
                 Import CSV

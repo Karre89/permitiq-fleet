@@ -770,8 +770,10 @@ export default function DashboardPage() {
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-green-900">Want us to auto-renew filings?</p>
                   <p className="text-xs text-green-700 mt-1">Enable Auto-Filing and never miss a deadline</p>
-                  <Button size="sm" variant="outline" className="mt-2 border-green-600 text-green-700 hover:bg-green-100">
-                    Enable Auto-Filing <ArrowRight className="ml-1 h-3 w-3" />
+                  <Button size="sm" variant="outline" className="mt-2 border-green-600 text-green-700 hover:bg-green-100" asChild>
+                    <Link href="/dashboard/billing">
+                      Enable Auto-Filing <ArrowRight className="ml-1 h-3 w-3" />
+                    </Link>
                   </Button>
                 </div>
               </div>

@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "./supabase";
-import type { User as SupabaseUser } from "@supabase/supabase-js";
+
 import type { Profile } from "./supabase";
 
 interface User extends Profile {
@@ -14,7 +14,7 @@ interface User extends Profile {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string) => Promise<void>;
   register: (data: any) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
@@ -99,16 +99,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, [checkAuth, loadUserProfile]);
 
-  const login = async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({
+  const login = async (email: string) => {
+    const { error } = await supabase.auth.signInWithOtp({
       email,
-      password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+      },
     });
 
     if (error) throw error;
-    if (data.user) {
-      await loadUserProfile(data.user.id);
-    }
   };
 
   const register = async (data: any) => {
