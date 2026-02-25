@@ -30,6 +30,7 @@ import {
   Calculator,
   CreditCard,
   Clock,
+  CalendarClock,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ const navigation = [
   { name: "Trucks", href: "/dashboard/trucks", icon: Truck },
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
   { name: "Calculators", href: "/dashboard/calculators", icon: Calculator },
+  { name: "Deadlines", href: "/dashboard/deadlines", icon: CalendarClock },
   { name: "Alerts", href: "/dashboard/alerts", icon: Bell },
   { name: "Billing", href: "/dashboard/billing", icon: CreditCard },
 ];

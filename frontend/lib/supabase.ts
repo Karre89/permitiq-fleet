@@ -141,3 +141,23 @@ export type IftaMileage = {
   created_at: string;
   updated_at: string;
 };
+
+export type ComplianceDeadline = {
+  id: string;
+  company_id: string;
+  deadline_type: string;
+  title: string;
+  description?: string;
+  due_date: string;
+  recurrence: string;
+  status: string;
+  truck_id?: string;
+  filing_id?: string;
+  notified_30d: boolean;
+  notified_14d: boolean;
+  notified_7d: boolean;
+  notified_1d: boolean;
+  completed_at?: string;
+  created_at: string;
+  updated_at: string;
+};
