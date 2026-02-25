@@ -757,8 +757,10 @@ export default function DashboardPage() {
               <Separator />
 
               <div className="text-center pt-2">
-                <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700">
-                  View all activity <ArrowRight className="ml-1 h-3 w-3" />
+                <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-700" asChild>
+                  <Link href="/dashboard/alerts">
+                    View all activity <ArrowRight className="ml-1 h-3 w-3" />
+                  </Link>
                 </Button>
               </div>
             </div>

@@ -35,6 +35,7 @@ import {
   getDeadlinePriority,
   DEADLINE_TYPE_INFO,
   DEADLINE_TEMPLATES,
+  generateStandardDeadlines,
 } from "@/lib/compliance-deadlines";
 
 export default function DeadlinesPage() {
@@ -66,13 +67,25 @@ export default function DeadlinesPage() {
 
       if (error) throw error;
 
-      // If no deadlines exist, trigger auto-seed via API
+      // If no deadlines exist, seed standard deadlines directly
       if (!data || data.length === 0) {
-        const res = await fetch("/api/deadlines");
-        if (res.ok) {
-          const { deadlines: seeded } = await res.json();
-          setDeadlines(seeded || []);
+        const standardDeadlines = generateStandardDeadlines(user.company_id);
+        const { error: seedError } = await supabase
+          .from("compliance_deadlines")
+          .insert(standardDeadlines);
+
+        if (seedError) {
+          console.error("Failed to seed deadlines:", seedError);
         }
+
+        // Re-fetch after seeding
+        const { data: seeded } = await supabase
+          .from("compliance_deadlines")
+          .select("*")
+          .eq("company_id", user.company_id)
+          .order("due_date", { ascending: true });
+
+        setDeadlines(seeded || []);
       } else {
         setDeadlines(data);
       }
@@ -94,19 +107,40 @@ export default function DeadlinesPage() {
   const handleComplete = async (id: string) => {
     setActionLoading(id);
     try {
-      const res = await fetch("/api/deadlines", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "complete", id }),
-      });
+      // Get the deadline first
+      const deadline = deadlines.find(d => d.id === id);
+      if (!deadline) throw new Error("Not found");
 
-      if (!res.ok) throw new Error("Failed to complete");
+      // Mark as completed
+      const { error } = await supabase
+        .from("compliance_deadlines")
+        .update({ status: "completed", completed_at: new Date().toISOString() })
+        .eq("id", id);
 
-      const data = await res.json();
+      if (error) throw error;
+
+      // Auto-create next recurrence for recurring deadlines
+      let nextDueDate: string | null = null;
+      if (deadline.recurrence !== "one_time") {
+        const { getNextRecurrence } = await import("@/lib/compliance-deadlines");
+        nextDueDate = getNextRecurrence(deadline.deadline_type, deadline.due_date);
+        if (nextDueDate && user?.company_id) {
+          await supabase.from("compliance_deadlines").insert({
+            company_id: user.company_id,
+            deadline_type: deadline.deadline_type,
+            title: deadline.title,
+            description: deadline.description,
+            due_date: nextDueDate,
+            recurrence: deadline.recurrence,
+            status: "upcoming",
+          });
+        }
+      }
+
       toast({
         title: "Deadline completed",
-        description: data.nextDueDate
-          ? `Next occurrence created for ${data.nextDueDate}`
+        description: nextDueDate
+          ? `Next occurrence created for ${nextDueDate}`
           : "No further recurrences.",
       });
       await fetchDeadlines();
@@ -120,13 +154,12 @@ export default function DeadlinesPage() {
   const handleDismiss = async (id: string) => {
     setActionLoading(id);
     try {
-      const res = await fetch("/api/deadlines", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "dismiss", id }),
-      });
+      const { error } = await supabase
+        .from("compliance_deadlines")
+        .update({ status: "dismissed" })
+        .eq("id", id);
 
-      if (!res.ok) throw new Error("Failed to dismiss");
+      if (error) throw error;
 
       toast({ title: "Deadline dismissed" });
       await fetchDeadlines();
@@ -138,27 +171,26 @@ export default function DeadlinesPage() {
   };
 
   const handleAdd = async () => {
-    if (!newTitle.trim() || !newDueDate) {
+    if (!newTitle.trim() || !newDueDate || !user?.company_id) {
       toast({ variant: "destructive", title: "Title and due date required" });
       return;
     }
 
     setActionLoading("add");
     try {
-      const res = await fetch("/api/deadlines", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "create",
+      const { error } = await supabase
+        .from("compliance_deadlines")
+        .insert({
+          company_id: user.company_id,
           deadline_type: newType,
           title: newTitle.trim(),
-          description: newDescription.trim() || undefined,
+          description: newDescription.trim() || null,
           due_date: newDueDate,
           recurrence: newRecurrence,
-        }),
-      });
+          status: "upcoming",
+        });
 
-      if (!res.ok) throw new Error("Failed to create");
+      if (error) throw error;
 
       toast({ title: "Deadline added" });
       setNewTitle("");
