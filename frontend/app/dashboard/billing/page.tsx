@@ -17,6 +17,8 @@ import {
   AlertCircle,
   ArrowRight,
   Shield,
+  FileText,
+  Headphones,
   Truck,
   Sparkles,
 } from "lucide-react";
@@ -27,51 +29,88 @@ interface CompanyBilling {
   stripe_customer_id: string | null;
 }
 
-const TIER_INFO: Record<string, { name: string; price: string; perTruck: boolean; features: string[]; icon: any }> = {
+const TIER_INFO: Record<string, { name: string; price: string; perTruck: number; features: string[]; icon: any }> = {
+  starter: {
+    name: "Starter",
+    price: "$15/truck/mo",
+    perTruck: 15,
+    icon: Shield,
+    features: [
+      "IFTA calculator with tax rates",
+      "Samsara ELD auto-sync",
+      "Deadline alerts (30/14/7/1 day)",
+      "Document storage (5GB)",
+      "CSV mileage import",
+      "Email & SMS reminders",
+    ],
+  },
+  managed: {
+    name: "Managed",
+    price: "$59/truck/mo",
+    perTruck: 59,
+    icon: FileText,
+    features: [
+      "Everything in Starter",
+      "We file IFTA quarterly returns",
+      "We file IRP, UCR & 2290",
+      "Proactive deadline management",
+      "Priority support",
+      "Team collaboration (10 users)",
+    ],
+  },
+  full_service: {
+    name: "Full Service",
+    price: "$89/truck/mo",
+    perTruck: 89,
+    icon: Headphones,
+    features: [
+      "Everything in Managed",
+      "Dedicated compliance manager",
+      "Audit defense & prep",
+      "New authority setup (MC/DOT)",
+      "Unlimited document storage",
+      "Phone support & Slack channel",
+    ],
+  },
+  // Legacy tier mappings for existing subscribers
   owner_operator: {
-    name: "Owner-Operator",
+    name: "Owner-Operator (Legacy)",
     price: "$29/mo",
-    perTruck: false,
+    perTruck: 0,
     icon: Truck,
     features: ["Up to 3 trucks", "Email reminders", "1GB storage"],
   },
   small_fleet: {
-    name: "Small Fleet",
+    name: "Small Fleet (Legacy)",
     price: "$12/truck/mo",
-    perTruck: true,
+    perTruck: 12,
     icon: Shield,
-    features: ["Up to 25 trucks", "Priority support", "10GB storage", "CSV/ELD import", "File For Me service"],
+    features: ["Up to 25 trucks", "Priority support", "10GB storage"],
   },
   mid_fleet: {
-    name: "Mid Fleet",
+    name: "Mid Fleet (Legacy)",
     price: "$10/truck/mo",
-    perTruck: true,
+    perTruck: 10,
     icon: Shield,
-    features: ["Up to 100 trucks", "API access", "50GB storage", "Custom reports", "Dedicated onboarding"],
+    features: ["Up to 100 trucks", "API access", "50GB storage"],
   },
   enterprise: {
-    name: "Enterprise",
+    name: "Enterprise (Legacy)",
     price: "$8/truck/mo",
-    perTruck: true,
+    perTruck: 8,
     icon: Sparkles,
-    features: ["Unlimited trucks", "Priority support", "Unlimited storage", "Custom integrations", "SSO"],
-  },
-  // Legacy tier mappings for existing subscribers
-  starter: {
-    name: "Starter (Legacy)",
-    price: "$29/mo",
-    perTruck: false,
-    icon: Truck,
-    features: ["Up to 5 trucks", "Email reminders", "5GB storage"],
+    features: ["Unlimited trucks", "Priority support", "Unlimited storage"],
   },
   professional: {
     name: "Professional (Legacy)",
     price: "$79/mo",
-    perTruck: false,
+    perTruck: 0,
     icon: Shield,
     features: ["Up to 25 trucks", "SMS + Email alerts", "50GB storage"],
   },
 };
+
+const CURRENT_TIERS = ["starter", "managed", "full_service"];
 
 export default function BillingPage() {
   const { user } = useAuth();
@@ -164,6 +203,7 @@ export default function BillingPage() {
   const currentStatus = billing?.subscription_status || "active";
   const tierInfo = TIER_INFO[currentTier] || TIER_INFO.starter;
   const TierIcon = tierInfo.icon;
+  const isLegacy = !CURRENT_TIERS.includes(currentTier);
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -189,6 +229,11 @@ export default function BillingPage() {
                   >
                     {currentStatus === "active" ? "Active" : currentStatus}
                   </Badge>
+                  {isLegacy && (
+                    <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">
+                      Legacy
+                    </Badge>
+                  )}
                 </CardTitle>
                 <CardDescription>{tierInfo.price}</CardDescription>
               </div>
@@ -223,25 +268,26 @@ export default function BillingPage() {
       </Card>
 
       {/* Upgrade Options */}
-      {currentTier !== "enterprise" && (
+      {currentTier !== "full_service" && (
         <>
           <Separator />
           <div>
-            <h2 className="text-xl font-semibold mb-4">Upgrade your plan</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {Object.entries(TIER_INFO)
-                .filter(([key]) => {
-                  const order = ["owner_operator", "small_fleet", "mid_fleet", "enterprise"];
-                  const currentIdx = order.indexOf(currentTier);
-                  // For legacy tiers, map them to equivalent position
-                  const legacyMap: Record<string, number> = { starter: 0, professional: 1 };
-                  const idx = currentIdx >= 0 ? currentIdx : (legacyMap[currentTier] ?? -1);
-                  return order.indexOf(key) > idx;
+            <h2 className="text-xl font-semibold mb-4">
+              {isLegacy ? "Switch to a current plan" : "Upgrade your plan"}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {CURRENT_TIERS
+                .filter((key) => {
+                  if (isLegacy) return true;
+                  const currentIdx = CURRENT_TIERS.indexOf(currentTier);
+                  return CURRENT_TIERS.indexOf(key) > currentIdx;
                 })
-                .map(([key, info]) => {
+                .map((key) => {
+                  const info = TIER_INFO[key];
                   const Icon = info.icon;
+                  const isCurrent = key === currentTier;
                   return (
-                    <Card key={key} className="shadow-md hover:shadow-lg transition-shadow">
+                    <Card key={key} className={`shadow-md hover:shadow-lg transition-shadow ${isCurrent ? "border-blue-300 bg-blue-50/30" : ""}`}>
                       <CardHeader>
                         <div className="flex items-center gap-2">
                           <Icon className="h-5 w-5 text-blue-600" />
@@ -260,13 +306,19 @@ export default function BillingPage() {
                             </li>
                           ))}
                         </ul>
-                        <Button
-                          className="w-full bg-gradient-to-r from-blue-600 to-indigo-600"
-                          onClick={() => handleUpgrade(key)}
-                        >
-                          Upgrade to {info.name}
-                          <ArrowRight className="h-4 w-4 ml-2" />
-                        </Button>
+                        {isCurrent ? (
+                          <Button className="w-full" variant="outline" disabled>
+                            Current Plan
+                          </Button>
+                        ) : (
+                          <Button
+                            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600"
+                            onClick={() => handleUpgrade(key)}
+                          >
+                            {isLegacy ? "Switch to" : "Upgrade to"} {info.name}
+                            <ArrowRight className="h-4 w-4 ml-2" />
+                          </Button>
+                        )}
                       </CardContent>
                     </Card>
                   );
@@ -285,7 +337,7 @@ export default function BillingPage() {
               <div>
                 <p className="font-semibold text-amber-900">Free trial active</p>
                 <p className="text-sm text-amber-700 mt-1">
-                  You&apos;re currently on the free Starter plan. Upgrade to unlock more trucks, SMS alerts, and advanced features.
+                  You&apos;re currently on the free trial. Upgrade to unlock managed filing, dedicated compliance support, and more.
                 </p>
                 <Link href="/pricing">
                   <Button variant="outline" size="sm" className="mt-3 border-amber-600 text-amber-700">

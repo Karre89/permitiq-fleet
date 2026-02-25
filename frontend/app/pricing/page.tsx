@@ -5,97 +5,116 @@ import Link from "next/link";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Truck, Shield, Sparkles, ArrowRight, Zap } from "lucide-react";
+import { Check, Shield, ArrowRight, Zap, Users, FileText, Headphones } from "lucide-react";
+
+interface PricingTier {
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  icon: any;
+  color: string;
+  features: string[];
+  cta: string;
+  popular: boolean;
+  tagline: string;
+}
+
+const plans: PricingTier[] = [
+  {
+    name: "Starter",
+    slug: "starter",
+    description: "Self-service tools to manage your own compliance",
+    price: 15,
+    icon: Shield,
+    color: "blue",
+    tagline: "You file, we track",
+    features: [
+      "IFTA calculator with tax rates",
+      "Samsara ELD auto-sync",
+      "Deadline alerts (30/14/7/1 day)",
+      "FMCSA authority lookup",
+      "Document storage (5GB)",
+      "CSV mileage import",
+      "Email & SMS reminders",
+      "Mobile access",
+    ],
+    cta: "Start Free Trial",
+    popular: false,
+  },
+  {
+    name: "Managed",
+    slug: "managed",
+    description: "We file IFTA, IRP, UCR, and 2290 for you",
+    price: 59,
+    icon: FileText,
+    color: "indigo",
+    tagline: "We file, you drive",
+    features: [
+      "Everything in Starter",
+      "We file IFTA quarterly returns",
+      "We file IRP renewals",
+      "We file UCR & 2290",
+      "Proactive deadline management",
+      "Document storage (25GB)",
+      "Priority support",
+      "Team collaboration (10 users)",
+    ],
+    cta: "Start Free Trial",
+    popular: true,
+  },
+  {
+    name: "Full Service",
+    slug: "full_service",
+    description: "Your dedicated compliance department",
+    price: 89,
+    icon: Headphones,
+    color: "purple",
+    tagline: "Replace your compliance agent",
+    features: [
+      "Everything in Managed",
+      "Dedicated compliance manager",
+      "Audit defense & prep",
+      "New authority setup (MC/DOT)",
+      "BOC-3 filing & management",
+      "Drug & alcohol program admin",
+      "Unlimited document storage",
+      "Phone support & Slack channel",
+    ],
+    cta: "Start Free Trial",
+    popular: false,
+  },
+];
 
 const PricingPage = () => {
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
-
-  const plans = [
-    {
-      name: "Starter",
-      description: "Perfect for small fleets getting started with compliance",
-      monthlyPrice: 29,
-      yearlyPrice: 290,
-      icon: Truck,
-      color: "blue",
-      features: [
-        "Up to 5 trucks",
-        "Basic filing management",
-        "Email reminders",
-        "Document storage (5GB)",
-        "Email support",
-        "Mobile app access",
-      ],
-      cta: "Start Free Trial",
-      popular: false,
-    },
-    {
-      name: "Professional",
-      description: "For growing fleets that need advanced features",
-      monthlyPrice: 79,
-      yearlyPrice: 790,
-      icon: Shield,
-      color: "indigo",
-      features: [
-        "Up to 25 trucks",
-        "Automated filing reminders",
-        "Priority email & chat support",
-        "Document storage (50GB)",
-        "Advanced analytics",
-        "Team collaboration",
-        "API access",
-        "Custom reports",
-      ],
-      cta: "Start Free Trial",
-      popular: true,
-    },
-    {
-      name: "Enterprise",
-      description: "Unlimited power for large fleets and brokers",
-      monthlyPrice: 199,
-      yearlyPrice: 1990,
-      icon: Sparkles,
-      color: "purple",
-      features: [
-        "Unlimited trucks",
-        "White-glove onboarding",
-        "Dedicated account manager",
-        "Unlimited document storage",
-        "Custom integrations",
-        "Advanced security & SSO",
-        "Custom SLAs",
-        "Phone & priority support",
-      ],
-      cta: "Contact Sales",
-      popular: false,
-    },
-  ];
+  const [truckCount, setTruckCount] = useState(10);
 
   const getColorClasses = (color: string) => {
-    const classes = {
+    const classes: Record<string, { icon: string; badge: string; button: string; border: string; ring: string }> = {
       blue: {
         icon: "from-blue-500 to-blue-600",
         badge: "bg-blue-100 text-blue-700 border-blue-200",
         button: "bg-blue-600 hover:bg-blue-700",
         border: "border-blue-200",
+        ring: "ring-2 ring-blue-500 ring-offset-2",
       },
       indigo: {
         icon: "from-indigo-500 to-indigo-600",
         badge: "bg-indigo-100 text-indigo-700 border-indigo-200",
         button: "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700",
         border: "border-indigo-300",
+        ring: "ring-2 ring-indigo-500 ring-offset-2",
       },
       purple: {
         icon: "from-purple-500 to-purple-600",
         badge: "bg-purple-100 text-purple-700 border-purple-200",
         button: "bg-purple-600 hover:bg-purple-700",
         border: "border-purple-200",
+        ring: "ring-2 ring-purple-500 ring-offset-2",
       },
     };
-    return classes[color as keyof typeof classes] || classes.blue;
+    return classes[color] || classes.blue;
   };
-
-  const savings = Math.round(((plans[1].monthlyPrice * 12 - plans[1].yearlyPrice) / (plans[1].monthlyPrice * 12)) * 100);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -128,85 +147,116 @@ const PricingPage = () => {
         <div className="text-center mb-12">
           <Badge className="mb-4 bg-blue-100 text-blue-700 border-blue-200">
             <Zap className="w-3 h-3 mr-1" />
-            14-day free trial • No credit card required
+            14-day free trial &bull; No credit card required
           </Badge>
           <h1 className="text-5xl font-bold tracking-tight mb-4">
-            Simple, transparent pricing
+            Compliance agents charge $110-150/truck.
           </h1>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Choose the perfect plan for your fleet. All plans include our core compliance features.
+            Get the same coverage starting at $15/truck/month. Pick how much help you need.
           </p>
         </div>
 
-        {/* Billing Toggle */}
-        <div className="flex justify-center items-center gap-4 mb-12">
-          <span className={`text-sm font-medium ${billingCycle === "monthly" ? "text-slate-900" : "text-slate-500"}`}>
-            Monthly
-          </span>
-          <button
-            onClick={() => setBillingCycle(billingCycle === "monthly" ? "yearly" : "monthly")}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              billingCycle === "yearly" ? "bg-indigo-600" : "bg-slate-300"
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                billingCycle === "yearly" ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
-          </button>
-          <span className={`text-sm font-medium ${billingCycle === "yearly" ? "text-slate-900" : "text-slate-500"}`}>
-            Yearly
-            <Badge className="ml-2 bg-green-100 text-green-700 border-green-200 text-xs">
-              Save {savings}%
-            </Badge>
-          </span>
+        {/* Fleet Size Calculator */}
+        <div className="max-w-2xl mx-auto mb-16">
+          <Card className="shadow-xl border-blue-200">
+            <CardContent className="pt-6 pb-8 px-8">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-blue-600" />
+                  <span className="font-semibold text-slate-900">Fleet Size Calculator</span>
+                </div>
+                <span className="text-sm text-slate-500">{truckCount} truck{truckCount !== 1 ? "s" : ""}</span>
+              </div>
+
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm text-slate-600">How many trucks?</span>
+                  <span className="text-2xl font-bold text-slate-900">{truckCount}</span>
+                </div>
+                <input
+                  type="range"
+                  value={truckCount}
+                  onChange={(e) => setTruckCount(Number(e.target.value))}
+                  min={1}
+                  max={200}
+                  step={1}
+                  className="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                />
+                <div className="flex justify-between mt-1 text-xs text-slate-400">
+                  <span>1</span>
+                  <span>50</span>
+                  <span>100</span>
+                  <span>150</span>
+                  <span>200</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                {plans.map((plan) => {
+                  const monthly = truckCount * plan.price;
+                  return (
+                    <div key={plan.slug} className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-3 text-center">
+                      <p className="text-xs text-slate-500 font-medium">{plan.name}</p>
+                      <p className="text-xl font-bold text-slate-900">${monthly.toLocaleString()}</p>
+                      <p className="text-xs text-slate-500">/month</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 max-w-5xl mx-auto">
           {plans.map((plan) => {
             const colors = getColorClasses(plan.color);
             const Icon = plan.icon;
-            const price = billingCycle === "monthly" ? plan.monthlyPrice : plan.yearlyPrice;
-            const pricePerMonth = billingCycle === "yearly" ? Math.round(plan.yearlyPrice / 12) : plan.monthlyPrice;
+            const monthly = truckCount * plan.price;
 
             return (
               <Card
                 key={plan.name}
-                className={`relative ${plan.popular ? `${colors.border} border-2 shadow-xl scale-105` : "shadow-lg"} hover:shadow-2xl transition-all duration-300`}
+                className={`relative transition-all duration-300 ${
+                  plan.popular
+                    ? `${colors.border} border-2 shadow-xl scale-105`
+                    : "shadow-lg"
+                } hover:shadow-2xl`}
               >
                 {plan.popular && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                     <Badge className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-0 shadow-lg">
-                      ⭐ Most Popular
+                      Most Popular
                     </Badge>
                   </div>
                 )}
 
-                <CardHeader className="pb-8 pt-8">
+                <CardHeader className="pb-4 pt-8">
                   <div className={`inline-flex p-3 rounded-xl bg-gradient-to-br ${colors.icon} mb-4 w-fit`}>
                     <Icon className="w-6 h-6 text-white" />
                   </div>
-                  <CardTitle className="text-2xl">{plan.name}</CardTitle>
-                  <CardDescription className="text-base">{plan.description}</CardDescription>
+                  <CardTitle className="text-xl">{plan.name}</CardTitle>
+                  <CardDescription className="text-sm">{plan.tagline}</CardDescription>
                 </CardHeader>
 
-                <CardContent className="space-y-6">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-5xl font-bold">${pricePerMonth}</span>
-                    <span className="text-slate-500">/month</span>
-                  </div>
-                  {billingCycle === "yearly" && (
-                    <p className="text-sm text-slate-500">
-                      Billed ${price} annually
+                <CardContent className="space-y-4">
+                  <div>
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-4xl font-bold">${plan.price}</span>
+                      <span className="text-slate-500 text-sm">/truck/month</span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {truckCount} trucks = ${monthly.toLocaleString()}/mo
                     </p>
-                  )}
+                  </div>
 
-                  <ul className="space-y-3">
+                  <p className="text-sm text-slate-600">{plan.description}</p>
+
+                  <ul className="space-y-2.5">
                     {plan.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
                         <span className="text-sm text-slate-700">{feature}</span>
                       </li>
                     ))}
@@ -216,7 +266,7 @@ const PricingPage = () => {
                 <CardFooter>
                   <Link href="/register" className="w-full">
                     <Button
-                      className={`w-full h-11 ${plan.popular ? colors.button + " shadow-lg" : colors.button}`}
+                      className={`w-full h-11 ${colors.button}`}
                     >
                       {plan.cta}
                       <ArrowRight className="w-4 h-4 ml-2" />
@@ -228,17 +278,90 @@ const PricingPage = () => {
           })}
         </div>
 
+        {/* Agent comparison callout */}
+        <div className="max-w-3xl mx-auto mb-16">
+          <Card className="shadow-lg border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50">
+            <CardContent className="pt-6 pb-6">
+              <div className="text-center">
+                <h3 className="text-lg font-bold text-slate-900 mb-2">
+                  Still paying a compliance agent $110-150/truck/month?
+                </h3>
+                <p className="text-sm text-slate-600 mb-4">
+                  Full Service at $89/truck replaces your agent completely. Managed at $59/truck handles all your filings. Starter at $15/truck gives you the tools to do it yourself in minutes.
+                </p>
+                <div className="flex items-center justify-center gap-6 text-sm">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-red-600">$1,320+</p>
+                    <p className="text-slate-500">Agent cost/truck/year</p>
+                  </div>
+                  <ArrowRight className="h-5 w-5 text-slate-400" />
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">$180</p>
+                    <p className="text-slate-500">Starter/truck/year</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Every plan includes */}
+        <div className="max-w-3xl mx-auto mb-16">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl font-bold">Every plan includes</h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              "IFTA/IRP tracking",
+              "Document storage",
+              "Expiration alerts",
+              "14-day free trial",
+              "FMCSA lookup",
+              "Mobile access",
+              "SSL encryption",
+              "99.9% uptime",
+            ].map((item) => (
+              <div key={item} className="flex items-center gap-2 text-sm text-slate-700">
+                <Check className="w-4 h-4 text-green-600 flex-shrink-0" />
+                {item}
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* FAQ Section */}
         <div className="max-w-3xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-8">Frequently asked questions</h2>
           <div className="space-y-6">
             <Card className="shadow-md">
               <CardHeader>
-                <CardTitle className="text-lg">Can I change plans later?</CardTitle>
+                <CardTitle className="text-lg">What&apos;s the difference between the three tiers?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  Yes! You can upgrade or downgrade your plan at any time. Changes take effect immediately, and we&apos;ll prorate the charges.
+                  <strong>Starter ($15/truck)</strong> gives you the tools to manage compliance yourself &mdash; calculators, deadline alerts, document storage, and ELD sync. <strong>Managed ($59/truck)</strong> means we file your IFTA, IRP, UCR, and 2290 for you. <strong>Full Service ($89/truck)</strong> replaces your compliance agent entirely with a dedicated compliance manager, audit defense, and authority setup.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">How does per-truck pricing work?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  You pay based on the number of active trucks in your fleet. 10 trucks on the Starter plan = $150/month. Your bill adjusts automatically as you add or remove trucks. No fleet size limits on any tier.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Can I switch tiers?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Yes. Upgrade or downgrade anytime from your billing page. Changes are prorated. Most carriers start on Starter and move to Managed once they see how much time it saves.
                 </p>
               </CardContent>
             </Card>
@@ -249,18 +372,18 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  After your 14-day trial, you&apos;ll be prompted to enter payment information. Your card won&apos;t be charged until the trial ends.
+                  After your 14-day trial, you&apos;ll be prompted to enter payment information. Your card won&apos;t be charged until the trial ends. You keep all your data regardless of which plan you choose.
                 </p>
               </CardContent>
             </Card>
 
             <Card className="shadow-md">
               <CardHeader>
-                <CardTitle className="text-lg">Do you offer discounts for non-profits?</CardTitle>
+                <CardTitle className="text-lg">How does Managed/Full Service filing work?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  Yes! We offer special pricing for non-profit organizations. Contact our sales team to learn more.
+                  Your data syncs from Samsara or CSV imports. Our compliance team prepares and submits filings on your behalf before deadlines. You get notified when filings are submitted and can track status in your dashboard. Turnaround is 2-5 business days depending on the filing type.
                 </p>
               </CardContent>
             </Card>
@@ -275,7 +398,7 @@ const PricingPage = () => {
             Ready to simplify your fleet compliance?
           </h2>
           <p className="text-blue-100 text-lg mb-8">
-            Stop tracking permits in spreadsheets. Start your free trial today
+            Stop paying compliance agents $110+/truck. Start your free trial today.
           </p>
           <Link href="/register">
             <Button size="lg" variant="secondary" className="shadow-xl h-12 px-8">
@@ -285,9 +408,30 @@ const PricingPage = () => {
           </Link>
         </div>
       </div>
+
+      {/* Footer */}
+      <footer className="bg-white border-t py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="p-2 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
+              <span className="font-bold">PermitIQ Fleet</span>
+            </Link>
+            <div className="flex gap-8 text-sm text-slate-600">
+              <Link href="/pricing" className="hover:text-blue-600">Pricing</Link>
+              <Link href="/terms" className="hover:text-blue-600">Terms of Service</Link>
+              <Link href="/login" className="hover:text-blue-600">Sign in</Link>
+            </div>
+            <div className="text-sm text-slate-500">
+              &copy; 2026 PermitIQ Fleet. All rights reserved.
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
 
 export default PricingPage;
-
