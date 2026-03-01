@@ -32,6 +32,8 @@ import {
   Clock,
   CalendarClock,
   X,
+  Users,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +41,9 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Company", href: "/dashboard/company", icon: Building2 },
   { name: "Trucks", href: "/dashboard/trucks", icon: Truck },
+  { name: "Drivers", href: "/dashboard/drivers", icon: Users },
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
+  { name: "Compliance", href: "/dashboard/compliance", icon: ShieldCheck },
   { name: "Calculators", href: "/dashboard/calculators", icon: Calculator },
   { name: "Deadlines", href: "/dashboard/deadlines", icon: CalendarClock },
   { name: "Alerts", href: "/dashboard/alerts", icon: Bell },

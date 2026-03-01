@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calculator, Fuel, Scale } from "lucide-react";
+import { Calculator, Fuel, Scale, MapPin, FileText, DollarSign } from "lucide-react";
 
 const calculators = [
   {
@@ -11,6 +11,27 @@ const calculators = [
     href: "/dashboard/calculators/ifta",
     icon: Fuel,
     color: "from-blue-500 to-cyan-500",
+  },
+  {
+    name: "IRP Fee Calculator",
+    description: "Calculate apportioned registration fees based on miles driven per state",
+    href: "/dashboard/calculators/irp",
+    icon: MapPin,
+    color: "from-green-500 to-emerald-500",
+  },
+  {
+    name: "UCR Fee Calculator",
+    description: "Calculate your annual Unified Carrier Registration fee by fleet size",
+    href: "/dashboard/calculators/ucr",
+    icon: FileText,
+    color: "from-orange-500 to-red-500",
+  },
+  {
+    name: "Form 2290 Calculator",
+    description: "Calculate Heavy Highway Vehicle Use Tax (HVUT) per vehicle",
+    href: "/dashboard/calculators/form2290",
+    icon: DollarSign,
+    color: "from-indigo-500 to-purple-500",
   },
   {
     name: "Load & Axle Calculator",
@@ -31,7 +52,7 @@ export default function CalculatorsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {calculators.map((calc) => {
           const Icon = calc.icon;
           return (

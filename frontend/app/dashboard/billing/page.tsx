@@ -118,16 +118,25 @@ export default function BillingPage() {
   const [billing, setBilling] = useState<CompanyBilling | null>(null);
   const [loading, setLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [truckCount, setTruckCount] = useState(1);
 
   useEffect(() => {
     if (!user?.company_id) return;
     const loadBilling = async () => {
-      const { data } = await supabase
-        .from("companies")
-        .select("subscription_tier, subscription_status, stripe_customer_id")
-        .eq("id", user.company_id)
-        .single();
-      setBilling(data);
+      const [{ data: companyData }, { count }] = await Promise.all([
+        supabase
+          .from("companies")
+          .select("subscription_tier, subscription_status, stripe_customer_id")
+          .eq("id", user.company_id)
+          .single(),
+        supabase
+          .from("trucks")
+          .select("*", { count: "exact", head: true })
+          .eq("company_id", user.company_id)
+          .eq("status", "active"),
+      ]);
+      setBilling(companyData);
+      setTruckCount(Math.max(count || 1, 1));
       setLoading(false);
     };
     loadBilling();
@@ -172,7 +181,7 @@ export default function BillingPage() {
           Authorization: `Bearer ${session?.access_token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ plan, billing: "monthly" }),
+        body: JSON.stringify({ plan, billing: "monthly", truckCount }),
       });
 
       if (!response.ok) {
@@ -275,6 +284,21 @@ export default function BillingPage() {
             <h2 className="text-xl font-semibold mb-4">
               {isLegacy ? "Switch to a current plan" : "Upgrade your plan"}
             </h2>
+            <div className="flex items-center gap-3 mb-4 p-3 bg-slate-50 rounded-lg border">
+              <Truck className="h-4 w-4 text-slate-500" />
+              <span className="text-sm text-slate-600">Trucks:</span>
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={truckCount}
+                onChange={(e) => setTruckCount(Math.max(1, parseInt(e.target.value) || 1))}
+                className="w-20 h-8 rounded-md border border-input bg-background px-2 text-sm text-center"
+              />
+              <span className="text-xs text-slate-400">
+                (auto-detected from your fleet)
+              </span>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {CURRENT_TIERS
                 .filter((key) => {
