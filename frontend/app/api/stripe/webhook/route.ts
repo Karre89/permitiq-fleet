@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
             session.subscription as string,
           );
           const priceId = subscription.items.data[0]?.price.id || "";
-          const tier = PLAN_TIER_MAP[priceId] || "owner_operator";
+          const tier = PLAN_TIER_MAP[priceId] || "starter";
 
           await supabase
             .from("companies")
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
         const companyId = subscription.metadata?.company_id;
         if (companyId) {
           const priceId = subscription.items.data[0]?.price.id || "";
-          const tier = PLAN_TIER_MAP[priceId] || "owner_operator";
+          const tier = PLAN_TIER_MAP[priceId] || "starter";
           const status = subscription.status === "active" || subscription.status === "trialing"
             ? "active"
             : subscription.status;

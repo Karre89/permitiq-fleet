@@ -213,9 +213,13 @@ export default function IftaCalculatorPage() {
   const handleFileForMe = async () => {
     if (!iftaReturn) return;
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/stripe/file-for-me", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session?.access_token}`,
+        },
         body: JSON.stringify({
           filing_type: "ifta",
           expiration_date: getQuarterEndDate(quarter, year),

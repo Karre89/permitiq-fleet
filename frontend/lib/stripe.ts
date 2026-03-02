@@ -39,11 +39,14 @@ export const FLAT_RATE_TIERS: string[] = [];
 // File-for-Me one-time payment ($150)
 export const FILE_FOR_ME_PRICE_ID = process.env.STRIPE_PRICE_FILE_FOR_ME || "";
 
-export const PLAN_TIER_MAP: Record<string, string> = {
-  [PRICE_IDS.starter_monthly]: "starter",
-  [PRICE_IDS.starter_yearly]: "starter",
-  [PRICE_IDS.managed_monthly]: "managed",
-  [PRICE_IDS.managed_yearly]: "managed",
-  [PRICE_IDS.full_service_monthly]: "full_service",
-  [PRICE_IDS.full_service_yearly]: "full_service",
-};
+// Build tier map, filtering out empty keys to avoid collisions
+export const PLAN_TIER_MAP: Record<string, string> = Object.fromEntries(
+  [
+    [PRICE_IDS.starter_monthly, "starter"],
+    [PRICE_IDS.starter_yearly, "starter"],
+    [PRICE_IDS.managed_monthly, "managed"],
+    [PRICE_IDS.managed_yearly, "managed"],
+    [PRICE_IDS.full_service_monthly, "full_service"],
+    [PRICE_IDS.full_service_yearly, "full_service"],
+  ].filter(([key]) => key !== ""),
+);
