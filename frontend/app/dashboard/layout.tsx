@@ -37,15 +37,24 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const navigation = [
+const topNav = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Company", href: "/dashboard/company", icon: Building2 },
+];
+
+const fleetDropdown = [
   { name: "Trucks", href: "/dashboard/trucks", icon: Truck },
   { name: "Drivers", href: "/dashboard/drivers", icon: Users },
+];
+
+const complianceDropdown = [
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
   { name: "Compliance", href: "/dashboard/compliance", icon: ShieldCheck },
-  { name: "Calculators", href: "/dashboard/calculators", icon: Calculator },
   { name: "Deadlines", href: "/dashboard/deadlines", icon: CalendarClock },
+];
+
+const rightNav = [
+  { name: "Calculators", href: "/dashboard/calculators", icon: Calculator },
   { name: "Alerts", href: "/dashboard/alerts", icon: Bell },
   { name: "Billing", href: "/dashboard/billing", icon: CreditCard },
 ];
@@ -139,7 +148,94 @@ export default function DashboardLayout({
 
                 {/* Navigation Links */}
                 <div className="hidden md:flex items-center gap-1">
-                  {navigation.map((item) => {
+                  {/* Dashboard & Company */}
+                  {topNav.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    return (
+                      <Link key={item.name} href={item.href}>
+                        <Button
+                          variant="ghost"
+                          className={cn(
+                            "gap-2 transition-all duration-200",
+                            active
+                              ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
+                          {item.name}
+                        </Button>
+                      </Link>
+                    );
+                  })}
+
+                  {/* Fleet Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className={cn(
+                          "gap-1.5 transition-all duration-200",
+                          fleetDropdown.some((i) => isActive(i.href))
+                            ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                        )}
+                      >
+                        <Truck className="h-4 w-4" />
+                        Fleet
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-44">
+                      {fleetDropdown.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <DropdownMenuItem key={item.name} asChild>
+                            <Link href={item.href} className="cursor-pointer">
+                              <Icon className="mr-2 h-4 w-4" />
+                              {item.name}
+                            </Link>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  {/* Compliance Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className={cn(
+                          "gap-1.5 transition-all duration-200",
+                          complianceDropdown.some((i) => isActive(i.href))
+                            ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                        )}
+                      >
+                        <ShieldCheck className="h-4 w-4" />
+                        Compliance
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-44">
+                      {complianceDropdown.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <DropdownMenuItem key={item.name} asChild>
+                            <Link href={item.href} className="cursor-pointer">
+                              <Icon className="mr-2 h-4 w-4" />
+                              {item.name}
+                            </Link>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  {/* Calculators, Alerts, Billing */}
+                  {rightNav.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
                     return (
