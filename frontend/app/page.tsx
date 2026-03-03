@@ -107,48 +107,119 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Hero — white background, truck image, clean copy */}
-      <section className="relative overflow-hidden">
-        {/* Subtle gradient top */}
-        <div className="absolute top-0 left-0 right-0 h-[500px] bg-gradient-to-b from-violet-50/50 to-white" />
+      {/* Hero — split layout: copy left, dashboard mockup right */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800">
+        {/* Road line pattern */}
+        <div className="absolute inset-0 opacity-[0.04]" style={{
+          backgroundImage: "repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(255,255,255,0.3) 50px, rgba(255,255,255,0.3) 52px)",
+        }} />
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
-          <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 border border-violet-100 text-xs font-medium text-violet-700 mb-6">
-              <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-              Q1 2026 IFTA Filing Due April 30
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            {/* Left — copy */}
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-violet-300 mb-6">
+                <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+                Q1 2026 IFTA Filing Due April 30
+              </div>
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4 leading-tight">
+                Stop Chasing Permits.
+                <br />
+                Start Running Your Fleet.
+              </h1>
+              <p className="text-sm md:text-base text-slate-400 max-w-lg mb-8 leading-relaxed">
+                IFTA, IRP, UCR, 2290, MCS-150, BOC-3 — tracked, calculated, and
+                filed. One dashboard for every compliance deadline your fleet faces.
+              </p>
+              <div className="flex flex-col sm:flex-row items-start gap-3 mb-6">
+                <Link href="/register">
+                  <Button className="bg-violet-600 hover:bg-violet-700 text-white font-medium h-11 px-6 text-sm">
+                    Start your free trial
+                  </Button>
+                </Link>
+                <Link href="/pricing">
+                  <span className="text-sm text-slate-400 hover:text-white font-medium inline-flex items-center gap-1 transition-colors h-11 leading-[2.75rem]">
+                    See pricing <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+              </div>
+              <p className="text-xs text-slate-500">
+                Free forever for your first truck. No credit card required.
+              </p>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-4 leading-tight">
-              Stop Chasing Permits.
-              <br />
-              Start Running Your Fleet.
-            </h1>
-            <p className="text-base text-slate-600 max-w-xl mx-auto mb-8 leading-relaxed">
-              IFTA, IRP, UCR, 2290, MCS-150, BOC-3 — tracked, calculated, and
-              filed. One dashboard for every compliance deadline your fleet faces.
-              We handle the paperwork so you can focus on the road.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
-              <Link href="/register">
-                <Button className="bg-violet-600 hover:bg-violet-700 text-white font-medium h-11 px-6 text-sm">
-                  Start your free trial
-                </Button>
-              </Link>
-              <Link href="/pricing">
-                <span className="text-sm text-slate-600 hover:text-slate-900 font-medium inline-flex items-center gap-1 transition-colors">
-                  See pricing <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              </Link>
+
+            {/* Right — dashboard mockup */}
+            <div className="hidden lg:block">
+              <div className="bg-white rounded-xl shadow-2xl shadow-black/30 overflow-hidden border border-white/10">
+                {/* Fake browser bar */}
+                <div className="bg-slate-100 px-4 py-2.5 flex items-center gap-2 border-b border-slate-200">
+                  <div className="flex gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
+                  </div>
+                  <div className="flex-1 bg-white rounded-md px-3 py-1 text-[10px] text-slate-400 text-center">
+                    app.permitiq.com/dashboard
+                  </div>
+                </div>
+                {/* Dashboard content */}
+                <div className="p-5 bg-slate-50">
+                  {/* Top bar */}
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <div className="text-xs font-semibold text-slate-900">Compliance Dashboard</div>
+                      <div className="text-[10px] text-slate-400">Last updated: Mar 3, 2026</div>
+                    </div>
+                    <div className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-medium rounded-full">
+                      98% Compliant
+                    </div>
+                  </div>
+                  {/* Stat cards */}
+                  <div className="grid grid-cols-3 gap-2 mb-4">
+                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                      <div className="text-[10px] text-slate-400">Active Trucks</div>
+                      <div className="text-lg font-bold text-slate-900">12</div>
+                    </div>
+                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                      <div className="text-[10px] text-slate-400">Due This Month</div>
+                      <div className="text-lg font-bold text-amber-600">3</div>
+                    </div>
+                    <div className="bg-white rounded-lg p-3 border border-slate-200">
+                      <div className="text-[10px] text-slate-400">Filed Q1</div>
+                      <div className="text-lg font-bold text-green-600">7</div>
+                    </div>
+                  </div>
+                  {/* Filing list */}
+                  <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+                    <div className="px-3 py-2 bg-slate-50 border-b border-slate-100">
+                      <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Upcoming Deadlines</span>
+                    </div>
+                    {[
+                      { name: "IFTA Q1 Return", date: "Apr 30", status: "In Progress", statusColor: "text-amber-600 bg-amber-50" },
+                      { name: "IRP Renewal — Truck #4", date: "May 12", status: "Ready to File", statusColor: "text-violet-600 bg-violet-50" },
+                      { name: "UCR Annual", date: "Jun 1", status: "Upcoming", statusColor: "text-slate-500 bg-slate-50" },
+                      { name: "HVUT 2290 — Fleet", date: "Aug 31", status: "Upcoming", statusColor: "text-slate-500 bg-slate-50" },
+                    ].map((item, i) => (
+                      <div key={i} className="px-3 py-2 flex items-center justify-between border-b border-slate-50 last:border-0">
+                        <div>
+                          <div className="text-xs font-medium text-slate-900">{item.name}</div>
+                          <div className="text-[10px] text-slate-400">{item.date}</div>
+                        </div>
+                        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${item.statusColor}`}>
+                          {item.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-            <p className="text-xs text-slate-400">
-              Free forever for your first truck. No credit card required.
-            </p>
           </div>
         </div>
       </section>
 
       {/* Stats bar */}
-      <section className="border-y border-slate-200 bg-white">
+      <section className="border-b border-slate-200 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
@@ -901,8 +972,8 @@ export default function Home() {
             We Make Sure You Hit Them.
           </h2>
           <p className="text-sm text-violet-100 mb-6 max-w-lg mx-auto">
-            Download the app. Start a trip. Drive across one state line. See the
-            math. Then decide.
+            Sign up in 60 seconds. Enter your DOT number. See every deadline,
+            every filing, every dollar you&apos;re leaving on the table. Then decide.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/register">
