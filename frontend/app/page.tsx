@@ -78,6 +78,12 @@ export default function Home() {
                 Pricing
               </Link>
               <Link
+                href="/blog"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
+              >
+                Blog
+              </Link>
+              <Link
                 href="#calculator"
                 className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
               >
@@ -1063,6 +1069,11 @@ export default function Home() {
                 Company
               </h4>
               <ul className="space-y-2 text-sm text-slate-500">
+                <li>
+                  <Link href="/blog" className="hover:text-slate-900 transition-colors">
+                    Blog
+                  </Link>
+                </li>
                 <li>
                   <Link href="mailto:support@permitiq.com" className="hover:text-slate-900 transition-colors">
                     Contact
