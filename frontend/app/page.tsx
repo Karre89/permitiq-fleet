@@ -1075,7 +1075,7 @@ export default function Home() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="mailto:support@permitiq.com" className="hover:text-slate-900 transition-colors">
+                  <Link href="/contact" className="hover:text-slate-900 transition-colors">
                     Contact
                   </Link>
                 </li>
@@ -1089,7 +1089,7 @@ export default function Home() {
               </h4>
               <ul className="space-y-2 text-sm text-slate-500">
                 <li>
-                  <Link href="/terms" className="hover:text-slate-900 transition-colors">
+                  <Link href="/privacy" className="hover:text-slate-900 transition-colors">
                     Privacy
                   </Link>
                 </li>
