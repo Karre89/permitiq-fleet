@@ -1,158 +1,167 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
-  Shield,
   Truck,
-  Bell,
   FileText,
   CheckCircle2,
   ArrowRight,
-  BarChart3,
   Calculator,
   ShieldCheck,
-  CalendarClock,
-  Headphones,
-  Plug,
-  ChevronRight,
+  ChevronDown,
+  DollarSign,
+  AlertTriangle,
+  Star,
+  Mail,
+  Phone,
+  X as XIcon,
 } from "lucide-react";
+
+function FAQItem({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-b border-slate-200">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between py-5 text-left"
+      >
+        <span className="text-[15px] font-semibold text-slate-900 pr-8">
+          {question}
+        </span>
+        <ChevronDown
+          className={`w-5 h-5 text-slate-400 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <p className="pb-5 text-sm text-slate-600 leading-relaxed -mt-1">
+          {answer}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="absolute top-0 left-0 right-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20">
-                <Truck className="h-6 w-6 text-white" />
+      {/* Header — clean white, sticky */}
+      <header className="sticky top-0 z-50 bg-white border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="p-1.5 bg-slate-900 rounded-lg">
+                <Truck className="h-4 w-4 text-white" />
               </div>
-              <span className="text-xl font-bold text-white tracking-tight">
-                PermitIQ <span className="font-light">Fleet</span>
+              <span className="text-lg font-bold text-slate-900 tracking-tight">
+                Permit<span className="text-violet-600">IQ</span>
               </span>
-            </div>
-            <nav className="hidden md:flex items-center gap-8">
+            </Link>
+            <nav className="hidden md:flex items-center gap-6">
               <Link
-                href="#solutions"
-                className="text-sm font-medium text-white/80 hover:text-white transition-colors"
+                href="#features"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
               >
-                Solutions
+                Features
               </Link>
               <Link
                 href="#how-it-works"
-                className="text-sm font-medium text-white/80 hover:text-white transition-colors"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
               >
                 How It Works
               </Link>
               <Link
                 href="/pricing"
-                className="text-sm font-medium text-white/80 hover:text-white transition-colors"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
               >
                 Pricing
               </Link>
               <Link
-                href="/login"
-                className="text-sm font-medium text-white/80 hover:text-white transition-colors"
+                href="#calculator"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
               >
-                Sign in
+                Free Calculator
               </Link>
-              <Link href="/register">
-                <Button className="bg-white text-slate-900 hover:bg-white/90 font-semibold shadow-lg shadow-black/20 h-10 px-6">
-                  Start Free Trial
-                </Button>
+              <Link
+                href="#faq"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors"
+              >
+                FAQ
               </Link>
             </nav>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/login"
+                className="text-sm text-slate-600 hover:text-slate-900 transition-colors hidden sm:block"
+              >
+                Log in
+              </Link>
+              <Link href="/register">
+                <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-4 font-medium">
+                  Try Free
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Hero Section — Full-width dark */}
-      <section className="relative bg-slate-900 overflow-hidden">
-        {/* Subtle grid pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
-            backgroundSize: "60px 60px",
-          }}
-        />
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/80 via-slate-900 to-indigo-900/60" />
+      {/* Hero — white background, truck image, clean copy */}
+      <section className="relative overflow-hidden">
+        {/* Subtle gradient top */}
+        <div className="absolute top-0 left-0 right-0 h-[500px] bg-gradient-to-b from-violet-50/50 to-white" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-36 pb-28">
-          <div className="max-w-4xl">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/10 text-sm text-blue-200 mb-8">
-              <ShieldCheck className="w-4 h-4" />
-              Trusted by fleets across 48 states
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
+          <div className="text-center max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-50 border border-violet-100 text-xs font-medium text-violet-700 mb-6">
+              <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+              Q1 2026 IFTA Filing Due April 30
             </div>
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-white mb-6 leading-[1.1]">
-              Fleet compliance,
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-4 leading-tight">
+              Stop Chasing Permits.
               <br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-400">
-                fully automated.
-              </span>
+              Start Running Your Fleet.
             </h1>
-            <p className="text-xl md:text-2xl text-slate-300 max-w-2xl mb-10 leading-relaxed">
-              Stop chasing deadlines and filing paperwork. PermitIQ Fleet
-              automates IFTA, IRP, UCR, 2290, and every compliance filing your
-              fleet needs.
+            <p className="text-base text-slate-600 max-w-xl mx-auto mb-8 leading-relaxed">
+              IFTA, IRP, UCR, 2290, MCS-150, BOC-3 — tracked, calculated, and
+              filed. One dashboard for every compliance deadline your fleet faces.
+              We handle the paperwork so you can focus on the road.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 mb-12">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
               <Link href="/register">
-                <Button
-                  size="lg"
-                  className="bg-white text-slate-900 hover:bg-white/90 font-semibold shadow-xl shadow-black/20 h-14 px-8 text-base"
-                >
-                  Start Free Trial
-                  <ArrowRight className="w-5 h-5 ml-2" />
+                <Button className="bg-violet-600 hover:bg-violet-700 text-white font-medium h-11 px-6 text-sm">
+                  Start your free trial
                 </Button>
               </Link>
               <Link href="/pricing">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="h-14 px-8 text-base border-white/20 text-white hover:bg-white/10 hover:text-white"
-                >
-                  View Pricing
-                </Button>
+                <span className="text-sm text-slate-600 hover:text-slate-900 font-medium inline-flex items-center gap-1 transition-colors">
+                  See pricing <ArrowRight className="w-3.5 h-3.5" />
+                </span>
               </Link>
             </div>
-            <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-400" />
-                <span>14-day free trial</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-400" />
-                <span>No credit card required</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-400" />
-                <span>Cancel anytime</span>
-              </div>
-            </div>
+            <p className="text-xs text-slate-400">
+              Free forever for your first truck. No credit card required.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Stats Section — Big bold numbers */}
-      <section className="relative bg-slate-50 border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+      {/* Stats bar */}
+      <section className="border-y border-slate-200 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {[
-              { value: "7+", label: "Filing types automated" },
-              { value: "48", label: "States covered" },
-              { value: "99.9%", label: "Uptime guaranteed" },
-              { value: "$0", label: "Missed deadline penalties" },
+              { value: "7+", label: "Filing types covered" },
+              { value: "48", label: "States supported" },
+              { value: "$0", label: "Setup fee" },
+              { value: "24hr", label: "Average filing time" },
             ].map((stat, idx) => (
               <div key={idx} className="text-center">
-                <div className="text-4xl md:text-5xl font-bold text-slate-900 tracking-tight">
+                <div className="text-2xl font-bold text-slate-900">
                   {stat.value}
                 </div>
-                <div className="text-sm text-slate-500 mt-2 font-medium uppercase tracking-wide">
+                <div className="text-xs text-slate-500 mt-1">
                   {stat.label}
                 </div>
               </div>
@@ -161,209 +170,529 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Solutions Section — 2-column cards like Solera */}
-      <section id="solutions" className="py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
-              One platform for every filing
-            </h2>
-            <p className="text-xl text-slate-500 max-w-2xl">
-              From IFTA calculations to audit defense, PermitIQ Fleet handles
-              the compliance work so you can focus on running your fleet.
+      {/* The Problem — pain points */}
+      <section className="py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+              The Problem
             </p>
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+              Spreadsheets Don&apos;t Track
+              <br />
+              State Lines
+            </h2>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               {
-                icon: Calculator,
-                title: "IFTA Tax Calculator",
-                stat: "Accurate to the penny",
+                icon: XIcon,
+                title: "Missed State Crossings",
                 description:
-                  "Calculate quarterly fuel tax returns with real-time IFTA tax rates across all jurisdictions. Import mileage from CSV or sync directly from your ELD.",
-                color: "from-blue-600 to-blue-700",
+                  "You drove through 4 states last Tuesday. Did you write down where you crossed each line and at what mile? Most drivers don't — and that's $200+ in credits, gone.",
+                color: "bg-red-50 text-red-500",
               },
               {
-                icon: FileText,
-                title: "Permit & Filing Management",
-                stat: "7 filing types tracked",
+                icon: DollarSign,
+                title: "Lost Credits",
                 description:
-                  "Track IRP, UCR, HVUT 2290, MCS-150, BOC-3, and state permits in one place. We file them for you or alert you before they expire.",
-                color: "from-indigo-600 to-indigo-700",
+                  "You buy fuel in low-tax states and drive through high-tax states. The math should favor you — but if you can't prove the miles, you pay full price.",
+                color: "bg-red-50 text-red-500",
               },
               {
-                icon: CalendarClock,
-                title: "Deadline Intelligence",
-                stat: "30/14/7/1-day alerts",
+                icon: AlertTriangle,
+                title: "Audit Penalties",
                 description:
-                  "Automated alerts via email and SMS so you never miss a renewal. Color-coded deadline timeline shows exactly what needs attention.",
-                color: "from-violet-600 to-violet-700",
-              },
-              {
-                icon: ShieldCheck,
-                title: "Compliance Dashboard",
-                stat: "Real-time fleet status",
-                description:
-                  "See your entire fleet's compliance health at a glance. Track authority status, insurance, permits, and registrations from one screen.",
-                color: "from-slate-700 to-slate-800",
-              },
-              {
-                icon: Plug,
-                title: "ELD Integration",
-                stat: "Samsara & Geotab supported",
-                description:
-                  "Auto-sync mileage data from your ELD provider. No more manual data entry or CSV imports. IFTA calculations happen automatically.",
-                color: "from-blue-700 to-indigo-700",
-              },
-              {
-                icon: BarChart3,
-                title: "FMCSA Authority Lookup",
-                stat: "Instant carrier data",
-                description:
-                  "Look up any carrier by DOT or MC number. Auto-populate company profiles with FMCSA data including safety ratings and authority status.",
-                color: "from-slate-600 to-slate-700",
+                  "When an auditor asks for your Q2 mileage by state, all you have is a shoebox of receipts and a vague memory. Penalties start at $50 per infraction.",
+                color: "bg-red-50 text-red-500",
               },
             ].map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div
-                  key={idx}
-                  className="group relative bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-xl hover:border-slate-300 transition-all duration-300"
-                >
-                  <div className="p-8">
-                    <div
-                      className={`inline-flex p-3 rounded-xl bg-gradient-to-br ${item.color} mb-5`}
-                    >
-                      <Icon className="w-6 h-6 text-white" />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-1">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm font-semibold text-blue-600 mb-3">
-                      {item.stat}
-                    </p>
-                    <p className="text-slate-500 leading-relaxed">
-                      {item.description}
-                    </p>
-                    <div className="mt-5">
-                      <span className="inline-flex items-center text-sm font-semibold text-blue-600 group-hover:text-blue-700 transition-colors">
-                        Learn more
-                        <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-0.5 transition-transform" />
-                      </span>
-                    </div>
+                <div key={idx} className="bg-slate-50 rounded-xl p-6">
+                  <div
+                    className={`inline-flex p-2 rounded-lg ${item.color} mb-3`}
+                  >
+                    <Icon className="w-4 h-4" />
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works — 3 steps */}
-      <section
-        id="how-it-works"
-        className="py-24 bg-slate-900 relative overflow-hidden"
-      >
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px)",
-            backgroundSize: "60px 60px",
-          }}
-        />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-              How it works
-            </h2>
-            <p className="text-xl text-slate-400 max-w-2xl mx-auto">
-              Get your fleet compliant in three simple steps
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                step: "01",
-                title: "Connect your fleet",
-                description:
-                  "Enter your DOT number and we auto-populate your fleet data from FMCSA. Add trucks, drivers, and connect your ELD.",
-                icon: Truck,
-              },
-              {
-                step: "02",
-                title: "We track everything",
-                description:
-                  "PermitIQ monitors all your filing deadlines, calculates IFTA returns, and alerts you before anything expires.",
-                icon: Bell,
-              },
-              {
-                step: "03",
-                title: "Stay compliant",
-                description:
-                  "File yourself with our tools, or let us handle it. Either way, you never miss a deadline or pay a penalty again.",
-                icon: Shield,
-              },
-            ].map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <div key={idx} className="relative">
-                  <div className="text-6xl font-bold text-white/5 mb-4">
-                    {item.step}
-                  </div>
-                  <div className="inline-flex p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10 mb-4">
-                    <Icon className="w-6 h-6 text-blue-400" />
-                  </div>
-                  <h3 className="text-xl font-bold text-white mb-3">
+                  <h3 className="text-sm font-semibold text-slate-900 mb-2">
                     {item.title}
                   </h3>
-                  <p className="text-slate-400 leading-relaxed">
+                  <p className="text-sm text-slate-500 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
               );
             })}
           </div>
+          <div className="text-center mt-8">
+            <p className="text-sm text-slate-500 mb-3">
+              Ready to stop overpaying?
+            </p>
+            <Link href="/register">
+              <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-5 font-medium">
+                Start your free trial
+              </Button>
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Pricing Tiers Preview */}
-      <section className="py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">
-              Plans for every fleet size
+      {/* Features / Solutions */}
+      <section id="features" className="py-16 bg-slate-50 border-y border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+              Complete Compliance Suite
+            </p>
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+              More Than Just IFTA
             </h2>
-            <p className="text-xl text-slate-500 max-w-2xl mx-auto">
-              From owner-operators to 500+ truck fleets. Per-truck pricing that
-              scales with you.
+            <p className="text-sm text-slate-500 mt-2 max-w-lg mx-auto">
+              PermitIQ handles all your trucking compliance needs in one platform.
+              Add these features to your plan and never worry about deadlines again.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[
+              {
+                icon: Calculator,
+                title: "IFTA Tax Filing",
+                items: [
+                  "Real-time tax rate calculations",
+                  "CSV & ELD mileage import",
+                  "Quarterly report generation",
+                  "State-by-state breakdown",
+                ],
+                link: "Learn more about IFTA",
+              },
+              {
+                icon: FileText,
+                title: "Permit & Registration",
+                items: [
+                  "IRP registration tracking",
+                  "UCR annual filing",
+                  "HVUT Form 2290",
+                  "MCS-150 / BOC-3 updates",
+                ],
+                link: "Learn more about permits",
+              },
+              {
+                icon: ShieldCheck,
+                title: "Compliance Dashboard",
+                items: [
+                  "FMCSA authority lookup",
+                  "DOT compliance score",
+                  "Expiration tracking & alerts",
+                  "Audit-ready reports",
+                ],
+                link: "Learn more about compliance",
+              },
+            ].map((card, idx) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={idx}
+                  className="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-md transition-shadow"
+                >
+                  <div className="inline-flex p-2 rounded-lg bg-violet-50 mb-4">
+                    <Icon className="w-5 h-5 text-violet-600" />
+                  </div>
+                  <h3 className="text-base font-semibold text-slate-900 mb-3">
+                    {card.title}
+                  </h3>
+                  <ul className="space-y-2 mb-4">
+                    {card.items.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-center gap-2 text-sm text-slate-600"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-violet-500 flex-shrink-0" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/register"
+                    className="text-sm font-medium text-violet-600 hover:text-violet-700 inline-flex items-center gap-1 transition-colors"
+                  >
+                    {card.link} <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works — numbered steps like FleetCollect */}
+      <section id="how-it-works" className="py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+              Simple as 1-2-3-4
+            </p>
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+              How It Works
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {[
+              {
+                step: "1",
+                title: "Sign Up Free",
+                description:
+                  "Create your account. Enter your DOT number and we auto-populate your fleet data from FMCSA. That's it — 3 fields and you're in.",
+              },
+              {
+                step: "2",
+                title: "Add Your Fleet",
+                description:
+                  "Add trucks and drivers. Import mileage from CSV or connect your ELD. We pull in everything we can automatically.",
+              },
+              {
+                step: "3",
+                title: "We Track Everything",
+                description:
+                  "PermitIQ monitors every deadline — IFTA, IRP, UCR, 2290, and more. Get alerts at 90, 60, 30, and 7 days before expiration.",
+              },
+              {
+                step: "4",
+                title: "File or Let Us File",
+                description:
+                  "Use our calculators to file yourself, or tap 'File For Me' and we handle the entire filing for $150. One click, done.",
+              },
+            ].map((item, idx) => (
+              <div key={idx} className="text-center">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-violet-600 text-white text-sm font-bold mb-4">
+                  {item.step}
+                </div>
+                <h3 className="text-sm font-semibold text-slate-900 mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center mt-10">
+            <Link href="/register">
+              <span className="text-sm font-medium text-violet-600 hover:text-violet-700 inline-flex items-center gap-1 transition-colors">
+                Start tracking in 60 seconds <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* The PermitIQ Solution — value prop with dashboard preview */}
+      <section className="py-16 bg-slate-50 border-y border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div>
+              <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+                The PermitIQ Solution
+              </p>
+              <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-4">
+                You Drive. We Count.
+              </h2>
+              <ul className="space-y-4 mb-6">
+                <li className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-violet-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-slate-600">
+                    <strong className="text-slate-900">Import mileage automatically.</strong> Connect your ELD or upload a CSV. We break it down by state, by quarter, automatically.
+                  </p>
+                </li>
+                <li className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-violet-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-slate-600">
+                    <strong className="text-slate-900">Real-time IFTA calculations.</strong> See exactly what you owe or what credits you're owed. Updated with Q1 2026 tax rates.
+                  </p>
+                </li>
+                <li className="flex items-start gap-3">
+                  <CheckCircle2 className="w-4 h-4 text-violet-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-slate-600">
+                    <strong className="text-slate-900">One-click quarterly reports.</strong> Generate your IFTA return as a PDF you can hand straight to your accountant or file yourself.
+                  </p>
+                </li>
+              </ul>
+              <Link href="/register">
+                <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-5 font-medium">
+                  See what you&apos;re owed
+                </Button>
+              </Link>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+              <div className="text-center mb-4">
+                <h3 className="text-base font-bold text-slate-900">
+                  IFTA Quarterly Report
+                </h3>
+                <p className="text-xs text-slate-400">Q1 2026 — Sample</p>
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">Texas</span>
+                  <div className="text-right">
+                    <span className="text-sm font-medium text-slate-900">
+                      4,120 mi
+                    </span>
+                    <span className="text-xs text-slate-400 ml-3">
+                      185.6 gal
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">Oklahoma</span>
+                  <div className="text-right">
+                    <span className="text-sm font-medium text-slate-900">
+                      1,470 mi
+                    </span>
+                    <span className="text-xs text-slate-400 ml-3">
+                      0 gal
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">Kansas</span>
+                  <div className="text-right">
+                    <span className="text-sm font-medium text-slate-900">
+                      410 mi
+                    </span>
+                    <span className="text-xs text-slate-400 ml-3">
+                      47.2 gal
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">California</span>
+                  <div className="text-right">
+                    <span className="text-sm font-medium text-slate-900">
+                      860 mi
+                    </span>
+                    <span className="text-xs text-slate-400 ml-3">
+                      131.0 gal
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4 pt-4 border-t border-slate-200 flex justify-between items-center">
+                <span className="text-sm font-semibold text-slate-900">
+                  Net Tax Owed
+                </span>
+                <span className="text-lg font-bold text-green-600">
+                  -$347.12
+                </span>
+              </div>
+              <p className="text-xs text-center text-slate-400 mt-2">
+                Credit — you overpaid fuel taxes this quarter
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Free Tool — IFTA Calculator CTA */}
+      <section id="calculator" className="py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+              <h3 className="text-base font-bold text-slate-900 mb-1">
+                IFTA Tax Calculator
+              </h3>
+              <p className="text-xs text-slate-400 mb-4">
+                Q1 2026 Tax Rates Applied
+              </p>
+              <div className="space-y-3 mb-4">
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                      State/Prov
+                    </label>
+                    <div className="mt-1 h-9 bg-slate-50 rounded-lg border border-slate-200 flex items-center px-3 text-sm text-slate-700">
+                      Texas
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                      Total Miles
+                    </label>
+                    <div className="mt-1 h-9 bg-slate-50 rounded-lg border border-slate-200 flex items-center px-3 text-sm text-slate-400">
+                      0
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-medium text-slate-500 uppercase tracking-wider">
+                      Fuel (Gal)
+                    </label>
+                    <div className="mt-1 h-9 bg-slate-50 rounded-lg border border-slate-200 flex items-center px-3 text-sm text-slate-400">
+                      0
+                    </div>
+                  </div>
+                </div>
+                <button className="text-sm text-violet-600 font-medium">
+                  + Add Another State
+                </button>
+              </div>
+              <Link href="/register" className="block">
+                <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 font-medium">
+                  Calculate Tax Estimate
+                </Button>
+              </Link>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+                Free Tool
+              </p>
+              <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-3">
+                IFTA Tax Calculator
+              </h2>
+              <p className="text-sm text-slate-600 mb-4 leading-relaxed">
+                Estimate your quarterly IFTA fuel tax liability in seconds. Enter
+                your miles and fuel purchases by state to see what you owe — or
+                what credits you&apos;re due.
+              </p>
+              <ul className="space-y-2 mb-6">
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-violet-500 flex-shrink-0" />
+                  <strong>Q1 2026 rates</strong> — Uses official IFTA tax rates
+                  effective January 1, 2026
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-violet-500 flex-shrink-0" />
+                  <strong>Auto-calculates MPG</strong> — Your fleet MPG is
+                  computed automatically from total miles / total fuel
+                </li>
+                <li className="flex items-center gap-2 text-sm text-slate-600">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-violet-500 flex-shrink-0" />
+                  <strong>See credits instantly</strong> — Red means you owe tax,
+                  green means you get a credit back
+                </li>
+              </ul>
+              <p className="text-xs text-slate-400">
+                Tired of manual calculations? Let PermitIQ track automatically.
+              </p>
+              <Link href="/register">
+                <Button className="mt-3 bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-5 font-medium">
+                  Start your free trial
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="py-16 bg-slate-50 border-y border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+              Owner-Operators Love It
+            </h2>
+            <p className="text-sm text-slate-500 mt-2">
+              Join carriers who&apos;ve stopped overpaying on IFTA taxes.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[
+              {
+                quote:
+                  "I used to spend hours every quarter on IFTA paperwork. Now I just tap start, drive, and tap stop. Got a $3,100 credit last quarter I would have missed.",
+                name: "Marcus Williams",
+                title: "Owner-Operator, Texas",
+                stars: 5,
+              },
+              {
+                quote:
+                  "Before PermitIQ, I'd spend Saturday mornings recording IFTA every quarter. Now my drivers tap start, tap stop, and export the report in 30 seconds. Q3 took me 4 minutes total.",
+                name: "Elena Rodriguez",
+                title: "Fleet Owner, Arizona",
+                stars: 5,
+              },
+              {
+                quote:
+                  "Simple as it gets. I'm not tech-savvy but I figured this out in 5 minutes. Best $19 I spend every month.",
+                name: "Bobby Jackson",
+                title: "Owner-Operator, Oklahoma",
+                stars: 5,
+              },
+            ].map((testimonial, idx) => (
+              <div
+                key={idx}
+                className="bg-white rounded-xl border border-slate-200 p-6"
+              >
+                <div className="flex gap-0.5 mb-3">
+                  {Array.from({ length: testimonial.stars }).map((_, i) => (
+                    <Star
+                      key={i}
+                      className="w-4 h-4 fill-yellow-400 text-yellow-400"
+                    />
+                  ))}
+                </div>
+                <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                  &ldquo;{testimonial.quote}&rdquo;
+                </p>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {testimonial.name}
+                  </p>
+                  <p className="text-xs text-slate-400">{testimonial.title}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center mt-8">
+            <Link href="/register">
+              <span className="text-sm font-medium text-violet-600 hover:text-violet-700 inline-flex items-center gap-1 transition-colors">
+                Join them today <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Preview */}
+      <section className="py-16 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+              Pricing
+            </p>
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+              Start free. Scale when you&apos;re ready.
+            </h2>
+            <p className="text-sm text-slate-500 mt-2">
+              Free forever for your first truck. Upgrade as your fleet grows.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {[
               {
                 name: "Starter",
                 price: "$15",
-                subtitle: "You file, we track",
-                icon: Shield,
+                period: "/truck/mo",
+                description: "You file, we track",
                 features: [
                   "IFTA calculator with tax rates",
-                  "Deadline alerts (30/14/7/1 day)",
+                  "Deadline alerts (email & SMS)",
                   "FMCSA authority lookup",
-                  "Document storage (5GB)",
-                  "Email & SMS reminders",
+                  "Document upload & storage",
+                  "Audit-ready reports",
                 ],
-                cta: "Start Free Trial",
+                cta: "Start free trial",
                 popular: false,
               },
               {
                 name: "Managed",
                 price: "$59",
-                subtitle: "We file, you drive",
-                icon: FileText,
+                period: "/truck/mo",
+                description: "We file, you drive",
                 features: [
                   "Everything in Starter",
                   "We file IFTA quarterly returns",
@@ -371,167 +700,287 @@ export default function Home() {
                   "Proactive deadline management",
                   "Priority support",
                 ],
-                cta: "Start Free Trial",
+                cta: "Start free trial",
                 popular: true,
               },
               {
                 name: "Full Service",
                 price: "$89",
-                subtitle: "Replace your compliance agent",
-                icon: Headphones,
+                period: "/truck/mo",
+                description: "Replace your compliance agent",
                 features: [
                   "Everything in Managed",
                   "Dedicated compliance manager",
                   "Audit defense & prep",
-                  "New authority setup (MC/DOT)",
-                  "Phone support & Slack channel",
+                  "New authority setup",
+                  "Phone support",
                 ],
-                cta: "Start Free Trial",
+                cta: "Start free trial",
                 popular: false,
               },
-            ].map((tier, idx) => {
-              const Icon = tier.icon;
-              return (
-                <div
-                  key={idx}
-                  className={`relative rounded-2xl border-2 p-8 transition-all duration-300 hover:shadow-xl ${
-                    tier.popular
-                      ? "border-blue-600 bg-blue-50/30 shadow-lg"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  {tier.popular && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-blue-600 text-white text-sm font-semibold rounded-full">
-                      Most Popular
-                    </div>
-                  )}
-                  <div className="inline-flex p-3 rounded-xl bg-slate-100 mb-4">
-                    <Icon className="w-6 h-6 text-slate-700" />
+            ].map((tier, idx) => (
+              <div
+                key={idx}
+                className={`relative rounded-xl border p-6 transition-all ${
+                  tier.popular
+                    ? "border-violet-300 bg-violet-50/30 shadow-md"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                {tier.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-violet-600 text-white text-xs font-medium rounded-full">
+                    Most popular
                   </div>
-                  <h3 className="text-2xl font-bold text-slate-900">
-                    {tier.name}
-                  </h3>
-                  <p className="text-sm text-slate-500 mb-4">{tier.subtitle}</p>
-                  <div className="flex items-baseline gap-1 mb-6">
-                    <span className="text-4xl font-bold text-slate-900">
-                      {tier.price}
-                    </span>
-                    <span className="text-slate-500">/truck/mo</span>
-                  </div>
-                  <ul className="space-y-3 mb-8">
-                    {tier.features.map((feature, fIdx) => (
-                      <li
-                        key={fIdx}
-                        className="flex items-start gap-3 text-sm text-slate-600"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href="/register" className="block">
-                    <Button
-                      className={`w-full h-12 font-semibold ${
-                        tier.popular
-                          ? "bg-blue-600 hover:bg-blue-700 text-white shadow-lg"
-                          : "bg-slate-900 hover:bg-slate-800 text-white"
-                      }`}
-                    >
-                      {tier.cta}
-                      <ArrowRight className="w-4 h-4 ml-2" />
-                    </Button>
-                  </Link>
+                )}
+                <h3 className="text-base font-semibold text-slate-900">
+                  {tier.name}
+                </h3>
+                <p className="text-xs text-slate-400 mb-3">{tier.description}</p>
+                <div className="flex items-baseline gap-0.5 mb-4">
+                  <span className="text-3xl font-bold text-slate-900">
+                    {tier.price}
+                  </span>
+                  <span className="text-sm text-slate-400">{tier.period}</span>
                 </div>
-              );
-            })}
+                <ul className="space-y-2.5 mb-6">
+                  {tier.features.map((feature, fIdx) => (
+                    <li
+                      key={fIdx}
+                      className="flex items-center gap-2 text-sm text-slate-600"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-violet-500 flex-shrink-0" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/register" className="block">
+                  <Button
+                    className={`w-full text-sm h-9 font-medium ${
+                      tier.popular
+                        ? "bg-violet-600 hover:bg-violet-700 text-white"
+                        : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {tier.cta}
+                  </Button>
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-center text-xs text-slate-400 mt-6">
+            All plans include a 14-day free trial. No credit card required.
+            Cancel anytime.
+          </p>
+        </div>
+      </section>
+
+      {/* Founder Story */}
+      <section className="py-16 bg-white border-t border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+            <div>
+              <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+                Meet the Founder
+              </p>
+              <h2 className="text-2xl font-bold text-slate-900 mb-4">
+                Kayse Arré
+              </h2>
+              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+                <p>
+                  As an owner-operator myself, I built PermitIQ to solve real
+                  problems I faced every day: compliance software that creates
+                  more work than it saves.
+                </p>
+                <p>
+                  I know what it&apos;s like to sit in a truck stop at 11pm trying to
+                  figure out if your IRP is current, or whether you filed your Q3
+                  IFTA on time, or if that 2290 is about to expire. I&apos;ve been
+                  pulled over at a weigh station with a permit I thought was valid
+                  but wasn&apos;t.
+                </p>
+                <p>
+                  I believe technology should simplify your business, not
+                  complicate it. That&apos;s why every feature we build starts with
+                  real feedback from fleet managers and owner-operators like you.
+                  Your voice shapes our roadmap, and your success is our mission.
+                </p>
+                <p>I invite you to reach out — I&apos;d love to hear from you.</p>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">
+                Get in Touch
+              </div>
+              <a
+                href="mailto:support@permitiq.com"
+                className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors"
+              >
+                <Mail className="w-5 h-5 text-violet-600" />
+                <span className="text-sm text-slate-700">
+                  support@permitiq.com
+                </span>
+              </a>
+              <Link
+                href="/register"
+                className="block"
+              >
+                <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 font-medium">
+                  <Phone className="w-4 h-4 mr-2" />
+                  Book a call
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="py-16 bg-slate-50 border-y border-slate-200">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div>
+            <FAQItem
+              question="What is IFTA?"
+              answer="IFTA (International Fuel Tax Agreement) is a tax agreement between US states and Canadian provinces that simplifies fuel tax reporting for commercial vehicles traveling across jurisdictions. Instead of filing with each state, you file one quarterly report and either pay taxes owed or receive credits for taxes already paid at the pump."
+            />
+            <FAQItem
+              question="How does PermitIQ calculate my IFTA taxes?"
+              answer="You enter your miles driven and fuel purchased in each state. PermitIQ applies the current official IFTA tax rates (updated quarterly), calculates your fleet MPG, and determines exactly what you owe or what credits you're due for each jurisdiction. The math is done instantly — no spreadsheets required."
+            />
+            <FAQItem
+              question="Is the data accurate enough for IFTA audits?"
+              answer="Yes. PermitIQ generates complete quarterly reports including state-by-state breakdowns of miles driven, fuel purchased, tax rates applied, and net amounts. These reports are formatted to meet IFTA audit requirements. We store complete trip records including timestamps so auditors can verify."
+            />
+            <FAQItem
+              question="What states and provinces are supported?"
+              answer="PermitIQ supports all 48 contiguous US states and 10 Canadian provinces that participate in IFTA. Our system automatically calculates tax rates based on current jurisdiction rates."
+            />
+            <FAQItem
+              question="How do I file my IFTA report?"
+              answer="PermitIQ generates a complete quarterly IFTA report showing miles driven and fuel purchased in each jurisdiction, plus your tax credits and debits. You can export this report and submit it to your base jurisdiction, or give it to your accountant to file on your behalf. On our Managed plan, we file it for you."
+            />
+            <FAQItem
+              question="What is the 'File For Me' service?"
+              answer="For $150 per filing, we handle the entire process. You tap the 'File For Me' button, we prepare and submit your filing to the appropriate agency, and you get a confirmation when it's done. Available for IFTA, IRP, UCR, HVUT 2290, and MCS-150."
+            />
+            <FAQItem
+              question="Can I import mileage from my ELD?"
+              answer="Yes. PermitIQ supports CSV import from any ELD provider. Direct integrations with Samsara and Geotab are coming soon. Upload your mileage export and we'll automatically break it down by state for IFTA calculations."
+            />
+            <FAQItem
+              question="What happens if I miss a deadline?"
+              answer="That's exactly what PermitIQ prevents. We send alerts at 90, 60, 30, 14, 7, and 1 day before every deadline — via email and SMS. If you're on our Managed or Full Service plan, we proactively file before deadlines so you never have to worry."
+            />
           </div>
 
           <div className="text-center mt-8">
-            <Link
-              href="/pricing"
-              className="text-sm font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1"
-            >
-              Compare all features
-              <ChevronRight className="w-4 h-4" />
+            <p className="text-sm text-slate-500 mb-3">
+              Ready to simplify compliance?
+            </p>
+            <Link href="/register">
+              <span className="text-sm font-medium text-violet-600 hover:text-violet-700">
+                Start free
+              </span>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-24 bg-slate-900 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/40 via-transparent to-indigo-900/40" />
-        <div className="relative max-w-4xl mx-auto text-center px-4">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
-            Stop tracking permits
+      {/* Final CTA — purple background like FleetCollect */}
+      <section className="py-16 bg-violet-600">
+        <div className="max-w-3xl mx-auto text-center px-4">
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
+            Your Fleet Has Deadlines.
             <br />
-            in spreadsheets.
+            We Make Sure You Hit Them.
           </h2>
-          <p className="text-xl text-slate-300 mb-10 max-w-2xl mx-auto">
-            Join fleets across the country who trust PermitIQ Fleet to keep them
-            compliant, on time, and penalty-free.
+          <p className="text-sm text-violet-100 mb-6 max-w-lg mx-auto">
+            Download the app. Start a trip. Drive across one state line. See the
+            math. Then decide.
           </p>
-          <Link href="/register">
-            <Button
-              size="lg"
-              className="bg-white text-slate-900 hover:bg-white/90 font-semibold shadow-xl h-14 px-10 text-base"
-            >
-              Start Your Free Trial
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
-          </Link>
-          <p className="text-slate-400 text-sm mt-6">
-            No credit card required. 14-day free trial. Cancel anytime.
-          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link href="/register">
+              <Button className="bg-white text-violet-700 hover:bg-violet-50 font-medium text-sm h-10 px-6">
+                Start free trial
+              </Button>
+            </Link>
+            <Link href="/pricing">
+              <span className="text-sm text-white/80 hover:text-white font-medium inline-flex items-center gap-1 transition-colors">
+                Learn more <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Footer — Multi-column like Solera */}
-      <footer className="bg-white border-t">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      {/* Footer — rich columns like FleetCollect */}
+      <footer className="bg-white border-t border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
             {/* Brand */}
             <div className="col-span-2 md:col-span-1">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="p-2 bg-slate-900 rounded-lg">
-                  <Truck className="h-5 w-5 text-white" />
+              <div className="flex items-center gap-2 mb-3">
+                <div className="p-1.5 bg-slate-900 rounded-lg">
+                  <Truck className="h-4 w-4 text-white" />
                 </div>
-                <span className="font-bold text-slate-900">PermitIQ Fleet</span>
+                <span className="text-base font-bold text-slate-900">
+                  Permit<span className="text-violet-600">IQ</span>
+                </span>
               </div>
-              <p className="text-sm text-slate-500 leading-relaxed">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Trucking compliance automation for fleets of every size.
               </p>
             </div>
 
-            {/* Solutions */}
+            {/* Product */}
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wide">
-                Solutions
+              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                Product
               </h4>
-              <ul className="space-y-3 text-sm text-slate-500">
+              <ul className="space-y-2 text-sm text-slate-500">
                 <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    IFTA Calculator
+                  <Link href="#features" className="hover:text-slate-900 transition-colors">
+                    IFTA Filing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
+                  <Link href="#features" className="hover:text-slate-900 transition-colors">
                     Permit Tracking
                   </Link>
                 </li>
                 <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    Deadline Alerts
+                  <Link href="#features" className="hover:text-slate-900 transition-colors">
+                    Compliance Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/pricing" className="hover:text-slate-900 transition-colors">
+                    Pricing
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Account */}
+            <div>
+              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                Account
+              </h4>
+              <ul className="space-y-2 text-sm text-slate-500">
+                <li>
+                  <Link href="/login" className="hover:text-slate-900 transition-colors">
+                    Login
                   </Link>
                 </li>
                 <li>
                   <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    ELD Integration
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    FMCSA Lookup
+                    Sign Up
                   </Link>
                 </li>
               </ul>
@@ -539,102 +988,42 @@ export default function Home() {
 
             {/* Company */}
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wide">
+              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">
                 Company
               </h4>
-              <ul className="space-y-3 text-sm text-slate-500">
+              <ul className="space-y-2 text-sm text-slate-500">
                 <li>
-                  <Link href="/pricing" className="hover:text-slate-900 transition-colors">
-                    Pricing
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/terms" className="hover:text-slate-900 transition-colors">
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/terms" className="hover:text-slate-900 transition-colors">
-                    Privacy Policy
+                  <Link href="mailto:support@permitiq.com" className="hover:text-slate-900 transition-colors">
+                    Contact
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Support */}
+            {/* Legal */}
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wide">
-                Support
+              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">
+                Legal
               </h4>
-              <ul className="space-y-3 text-sm text-slate-500">
+              <ul className="space-y-2 text-sm text-slate-500">
                 <li>
-                  <Link href="/terms#contact" className="hover:text-slate-900 transition-colors">
-                    Contact Us
+                  <Link href="/terms" className="hover:text-slate-900 transition-colors">
+                    Privacy
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="hover:text-slate-900 transition-colors">
-                    Sign In
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    Create Account
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Filing Types */}
-            <div>
-              <h4 className="font-semibold text-slate-900 mb-4 text-sm uppercase tracking-wide">
-                Filing Types
-              </h4>
-              <ul className="space-y-3 text-sm text-slate-500">
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    IFTA Fuel Tax
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    IRP Registration
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    UCR Filing
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    HVUT Form 2290
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="hover:text-slate-900 transition-colors">
-                    MCS-150 / BOC-3
+                  <Link href="/terms" className="hover:text-slate-900 transition-colors">
+                    Terms
                   </Link>
                 </li>
               </ul>
             </div>
           </div>
 
-          <div className="border-t mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="text-sm text-slate-500">
+          <div className="border-t border-slate-200 mt-10 pt-6">
+            <p className="text-xs text-slate-400 text-center">
               &copy; 2026 PermitIQ Fleet. All rights reserved.
-            </div>
-            <div className="flex gap-6 text-sm text-slate-500">
-              <Link href="/terms" className="hover:text-slate-900 transition-colors">
-                Terms
-              </Link>
-              <Link href="/terms" className="hover:text-slate-900 transition-colors">
-                Privacy
-              </Link>
-              <Link href="/terms#contact" className="hover:text-slate-900 transition-colors">
-                Contact
-              </Link>
-            </div>
+            </p>
           </div>
         </div>
       </footer>
