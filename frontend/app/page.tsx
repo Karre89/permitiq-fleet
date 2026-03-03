@@ -13,7 +13,6 @@ import {
   Calculator,
   ShieldCheck,
   CalendarClock,
-  Users,
   Headphones,
   Plug,
   ChevronRight,
@@ -569,12 +568,9 @@ export default function Home() {
               </h4>
               <ul className="space-y-3 text-sm text-slate-500">
                 <li>
-                  <a
-                    href="mailto:support@permitiqfleet.com"
-                    className="hover:text-slate-900 transition-colors"
-                  >
+                  <Link href="/terms#contact" className="hover:text-slate-900 transition-colors">
                     Contact Us
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link href="/login" className="hover:text-slate-900 transition-colors">
@@ -595,11 +591,31 @@ export default function Home() {
                 Filing Types
               </h4>
               <ul className="space-y-3 text-sm text-slate-500">
-                <li>IFTA Fuel Tax</li>
-                <li>IRP Registration</li>
-                <li>UCR Filing</li>
-                <li>HVUT Form 2290</li>
-                <li>MCS-150 / BOC-3</li>
+                <li>
+                  <Link href="/register" className="hover:text-slate-900 transition-colors">
+                    IFTA Fuel Tax
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/register" className="hover:text-slate-900 transition-colors">
+                    IRP Registration
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/register" className="hover:text-slate-900 transition-colors">
+                    UCR Filing
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/register" className="hover:text-slate-900 transition-colors">
+                    HVUT Form 2290
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/register" className="hover:text-slate-900 transition-colors">
+                    MCS-150 / BOC-3
+                  </Link>
+                </li>
               </ul>
             </div>
           </div>
@@ -615,12 +631,9 @@ export default function Home() {
               <Link href="/terms" className="hover:text-slate-900 transition-colors">
                 Privacy
               </Link>
-              <a
-                href="mailto:support@permitiqfleet.com"
-                className="hover:text-slate-900 transition-colors"
-              >
+              <Link href="/terms#contact" className="hover:text-slate-900 transition-colors">
                 Contact
-              </a>
+              </Link>
             </div>
           </div>
         </div>
