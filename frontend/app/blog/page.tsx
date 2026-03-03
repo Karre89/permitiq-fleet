@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { Truck, ArrowRight, Calculator, Shield, FileText } from "lucide-react";
+import { Truck, ArrowRight, Calculator, Shield, FileText, AlertTriangle, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -42,6 +42,46 @@ const articles = [
       "A DOT audit doesn't have to be a nightmare. This guide covers what auditors look for, how to prepare your records, and the penalties you need to avoid.",
     category: "DOT Compliance",
     readTime: "10 min read",
+    date: "March 3, 2026",
+    icon: Shield,
+  },
+  {
+    slug: "ifta-late-filing-penalties",
+    title: "What Happens If You File IFTA Late? Penalties, Interest & How to Fix It",
+    description:
+      "Missed your IFTA filing deadline? Here's exactly what happens: penalties, interest charges, license revocation risks, and how to fix it fast.",
+    category: "IFTA Filing",
+    readTime: "6 min read",
+    date: "March 3, 2026",
+    icon: AlertTriangle,
+  },
+  {
+    slug: "trucking-permits-licenses-guide",
+    title: "Every Permit and License You Need to Start a Trucking Company in 2026",
+    description:
+      "The complete checklist of every federal and state permit, license, and registration required to legally put a truck on the road.",
+    category: "Getting Started",
+    readTime: "15 min read",
+    date: "March 3, 2026",
+    icon: ClipboardList,
+  },
+  {
+    slug: "irp-registration-apportioned-plates",
+    title: "IRP Registration: How Apportioned Plates Work for Trucking",
+    description:
+      "Everything you need to know about IRP registration and apportioned plates. How it works, what it costs, and common mistakes new carriers make.",
+    category: "Registration",
+    readTime: "10 min read",
+    date: "March 3, 2026",
+    icon: FileText,
+  },
+  {
+    slug: "new-entrant-safety-audit",
+    title: "New Entrant Safety Audit: What Every New Carrier Needs to Know",
+    description:
+      "Every new motor carrier gets a safety audit within 18 months. Here's what FMCSA inspectors check and how to pass on the first try.",
+    category: "DOT Compliance",
+    readTime: "9 min read",
     date: "March 3, 2026",
     icon: Shield,
   },
