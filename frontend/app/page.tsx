@@ -410,7 +410,7 @@ export default function Home() {
                 <li className="flex items-start gap-3">
                   <CheckCircle2 className="w-4 h-4 text-violet-500 mt-0.5 flex-shrink-0" />
                   <p className="text-sm text-slate-600">
-                    <strong className="text-slate-900">Real-time IFTA calculations.</strong> See exactly what you owe or what credits you're owed. Updated with Q1 2026 tax rates.
+                    <strong className="text-slate-900">Real-time IFTA calculations.</strong> See exactly what you owe or what credits you&apos;re owed. Updated with Q1 2026 tax rates.
                   </p>
                 </li>
                 <li className="flex items-start gap-3">
