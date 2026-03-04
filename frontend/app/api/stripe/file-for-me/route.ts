@@ -78,13 +78,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Create one-time payment checkout session
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://permitiqfleet.com";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "payment",
       payment_method_types: ["card"],
       line_items: [{ price: FILE_FOR_ME_PRICE_ID, quantity: 1 }],
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/filings?file_for_me=success`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/filings?file_for_me=cancelled`,
+      success_url: `${appUrl}/dashboard/filings?file_for_me=success`,
+      cancel_url: `${appUrl}/dashboard/filings?file_for_me=cancelled`,
       metadata: {
         company_id: profile.company_id,
         filing_id: filing_id || "",
@@ -96,9 +97,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: session.url });
   } catch (error: any) {
-    console.error("File-for-Me checkout error:", error);
+    console.error("File-for-Me checkout error:", error?.message || error);
     return NextResponse.json(
-      { error: "Failed to create checkout session" },
+      { error: error?.message || "Failed to create checkout session" },
       { status: 500 },
     );
   }
