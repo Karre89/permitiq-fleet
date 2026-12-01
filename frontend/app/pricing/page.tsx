@@ -6,85 +6,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Shield, ArrowRight, Zap, Users, FileText, Headphones } from "lucide-react";
+import { plans, annualPrice, newAuthorityPackage, fileForMePrice, fileForMeMenu } from "@/lib/plans";
 
-interface PricingTier {
-  name: string;
-  slug: string;
-  description: string;
-  price: number;
-  icon: any;
-  color: string;
-  features: string[];
-  cta: string;
-  popular: boolean;
-  tagline: string;
-}
-
-const plans: PricingTier[] = [
-  {
-    name: "Starter",
-    slug: "starter",
-    description: "Self-service tools to manage your own compliance",
-    price: 15,
-    icon: Shield,
-    color: "blue",
-    tagline: "You file, we track",
-    features: [
-      "IFTA calculator with tax rates",
-      "Samsara ELD auto-sync",
-      "Deadline alerts (30/14/7/1 day)",
-      "FMCSA authority lookup",
-      "Document storage (5GB)",
-      "CSV mileage import",
-      "Email & SMS reminders",
-      "Mobile access",
-    ],
-    cta: "Start Free Trial",
-    popular: false,
-  },
-  {
-    name: "Managed",
-    slug: "managed",
-    description: "We file IFTA, IRP, UCR, and 2290 for you",
-    price: 59,
-    icon: FileText,
-    color: "indigo",
-    tagline: "We file, you drive",
-    features: [
-      "Everything in Starter",
-      "We file IFTA quarterly returns",
-      "We file IRP renewals",
-      "We file UCR & 2290",
-      "Proactive deadline management",
-      "Document storage (25GB)",
-      "Priority support",
-      "Team collaboration (10 users)",
-    ],
-    cta: "Start Free Trial",
-    popular: true,
-  },
-  {
-    name: "Full Service",
-    slug: "full_service",
-    description: "Your dedicated compliance department",
-    price: 89,
-    icon: Headphones,
-    color: "purple",
-    tagline: "Replace your compliance agent",
-    features: [
-      "Everything in Managed",
-      "Dedicated compliance manager",
-      "Audit defense & prep",
-      "New authority setup (MC/DOT)",
-      "BOC-3 filing & management",
-      "Drug & alcohol program admin",
-      "Unlimited document storage",
-      "Phone support & Slack channel",
-    ],
-    cta: "Start Free Trial",
-    popular: false,
-  },
-];
+/** Page-local presentation per plan slug (data lives in lib/plans.ts). */
+const planStyles: Record<string, { icon: any; color: string }> = {
+  starter: { icon: Shield, color: "blue" },
+  managed: { icon: FileText, color: "indigo" },
+  full_service: { icon: Headphones, color: "purple" },
+};
 
 const PricingPage = () => {
   const [truckCount, setTruckCount] = useState(10);
@@ -211,8 +140,9 @@ const PricingPage = () => {
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 max-w-5xl mx-auto">
           {plans.map((plan) => {
-            const colors = getColorClasses(plan.color);
-            const Icon = plan.icon;
+            const style = planStyles[plan.slug];
+            const colors = getColorClasses(style.color);
+            const Icon = style.icon;
             const monthly = truckCount * plan.price;
 
             return (
@@ -249,6 +179,14 @@ const PricingPage = () => {
                     <p className="text-xs text-slate-500 mt-1">
                       {truckCount} trucks = ${monthly.toLocaleString()}/mo
                     </p>
+                    {plan.price6Plus < plan.price && (
+                      <p className="text-xs text-slate-500">
+                        6+ trucks: ${plan.price6Plus}/truck/month
+                      </p>
+                    )}
+                    <p className="text-xs text-slate-500">
+                      Annual billing: ${annualPrice(plan).toLocaleString()}/truck/year — 2 months free
+                    </p>
                   </div>
 
                   <p className="text-sm text-slate-600">{plan.description}</p>
@@ -268,7 +206,7 @@ const PricingPage = () => {
                     <Button
                       className={`w-full h-11 ${colors.button}`}
                     >
-                      {plan.cta}
+                      Start Free Trial
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </Link>
@@ -276,6 +214,162 @@ const PricingPage = () => {
               </Card>
             );
           })}
+        </div>
+
+        {/* New Authority Package + File-For-Me */}
+        <div className="max-w-5xl mx-auto mb-16 grid grid-cols-1 md:grid-cols-2 gap-8">
+          <Card className="shadow-lg border-violet-200">
+            <CardHeader>
+              <Badge className="w-fit mb-2 bg-violet-100 text-violet-700 border-violet-200">
+                New carriers
+              </Badge>
+              <CardTitle className="text-xl">{newAuthorityPackage.name}</CardTitle>
+              <CardDescription>{newAuthorityPackage.tagline}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-bold">${newAuthorityPackage.price}</span>
+                <span className="text-slate-500 text-sm">one-time</span>
+              </div>
+              <ul className="space-y-2.5">
+                {newAuthorityPackage.includes.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+                    <span className="text-sm text-slate-700">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Government fees (FMCSA, UCR, state) pass through at cost, on
+                their own line — never marked up. After your first 90 days,
+                continue on Managed or Full Service, or step down to Starter.
+              </p>
+            </CardContent>
+            <CardFooter>
+              <Link href="/new-authority" className="w-full">
+                <Button className="w-full h-11 bg-violet-600 hover:bg-violet-700">
+                  See how it works
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+            </CardFooter>
+          </Card>
+
+          <Card className="shadow-lg">
+            <CardHeader>
+              <Badge className="w-fit mb-2 bg-slate-100 text-slate-700 border-slate-200">
+                No subscription
+              </Badge>
+              <CardTitle className="text-xl">File-For-Me — ${fileForMePrice} per filing</CardTitle>
+              <CardDescription>
+                One filing, done for you. No plan required.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <ul className="space-y-2.5">
+                {fileForMeMenu.map((item) => (
+                  <li key={item.filing} className="flex items-start justify-between gap-2">
+                    <span className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+                      <span className="text-sm text-slate-700">{item.filing}</span>
+                    </span>
+                    <span className="text-xs text-slate-400 text-right">{item.note}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Government fees and taxes pass through at cost. And if you
+                subscribe to Managed or Full Service, these filings are
+                included — <strong className="text-slate-700">subscribers never pay per-filing fees, ever.</strong>
+              </p>
+            </CardContent>
+            <CardFooter>
+              <Link href="/register" className="w-full">
+                <Button variant="outline" className="w-full h-11">
+                  Start free, file from your dashboard
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+            </CardFooter>
+          </Card>
+        </div>
+
+        {/* How the free offer works */}
+        <div className="max-w-3xl mx-auto mb-10 text-center">
+          <p className="text-sm text-slate-600 leading-relaxed">
+            <strong className="text-slate-900">How the free offer works:</strong>{" "}
+            Your first truck is free forever on every plan — full deadline
+            tracking, no credit card, no trial clock. Paid pricing starts when
+            you add a second truck or choose a done-for-you tier for filing.
+            Every paid plan also starts with a 14-day free trial, so you can
+            watch us file before you pay us to.
+          </p>
+        </div>
+
+        {/* Fee clarity — what your subscription covers */}
+        <div className="max-w-3xl mx-auto mb-16">
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl">
+                What your subscription covers — and what it doesn&apos;t
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm text-slate-600 leading-relaxed">
+              <p>
+                Your PermitIQ subscription pays for PermitIQ: deadline tracking,
+                return preparation, and filing on your behalf. It does{" "}
+                <strong className="text-slate-900">not</strong> include
+                government charges, and we never mark them up.
+              </p>
+              <p>
+                Government fees — the UCR registration fee, the Form 2290 tax,
+                IRP registration fees, and any IFTA tax your return shows due —
+                are set by the government and{" "}
+                <strong className="text-slate-900">pass through at cost</strong>,
+                exactly what the agency charges. Before we submit any filing
+                that carries a government fee, you&apos;ll see the amount in
+                your dashboard. No surprises, no padded &ldquo;service&rdquo;
+                line items.
+              </p>
+              <p>
+                One more thing your subscription never does: charge you per
+                filing. On Managed and Full Service, every filing in your
+                tier is included in the monthly price — IFTA quarters, IRP
+                renewals, UCR, 2290. Traditional agents commonly add $50–$100
+                per filing on top of their monthly fee. We don&apos;t.
+              </p>
+              <p>
+                That&apos;s the same arrangement every traditional compliance
+                agent uses — they just don&apos;t put it on their pricing page.
+                We do.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filing guarantee — our error, our cost */}
+        <div className="max-w-3xl mx-auto mb-16">
+          <Card className="shadow-lg border-green-200">
+            <CardHeader>
+              <CardTitle className="text-xl flex items-center gap-2">
+                <Shield className="w-5 h-5 text-green-600" />
+                Our filing guarantee
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm text-slate-600 leading-relaxed">
+              <p>
+                If a filing we manage is late or incorrect{" "}
+                <strong className="text-slate-900">because of our error</strong>,
+                we cover the resulting penalties and interest — and we correct
+                the filing free.
+              </p>
+              <p>
+                Your filings are your legal responsibility, and the tax itself
+                is always yours; what we guarantee is our work. If we mess it
+                up, we pay for the mess.
+              </p>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Agent comparison callout */}
@@ -287,17 +381,17 @@ const PricingPage = () => {
                   Still paying a compliance agent $110-150/truck/month?
                 </h3>
                 <p className="text-sm text-slate-600 mb-4">
-                  Full Service at $89/truck replaces your agent completely. Managed at $59/truck handles all your filings. Starter at $15/truck gives you the tools to do it yourself in minutes.
+                  A traditional agent&apos;s $110/month is just the base — add roughly $100 every time they file something for you (an IRP renewal, a 2290, a drug test) and the true cost lands near $2,100 per truck, per year. Full Service at $119/truck replaces your agent completely — filings included, no per-filing fees. Managed at $79/truck handles all your filings. Starter at $15/truck gives you the tools to do it yourself in minutes.
                 </p>
                 <div className="flex items-center justify-center gap-6 text-sm">
                   <div className="text-center">
-                    <p className="text-2xl font-bold text-red-600">$1,320+</p>
-                    <p className="text-slate-500">Agent cost/truck/year</p>
+                    <p className="text-2xl font-bold text-red-600">$2,100+</p>
+                    <p className="text-slate-500">Agent true cost/truck/year</p>
                   </div>
                   <ArrowRight className="h-5 w-5 text-slate-400" />
                   <div className="text-center">
-                    <p className="text-2xl font-bold text-green-600">$180</p>
-                    <p className="text-slate-500">Starter/truck/year</p>
+                    <p className="text-2xl font-bold text-green-600">$948</p>
+                    <p className="text-slate-500">Managed/truck/year</p>
                   </div>
                 </div>
               </div>
@@ -339,7 +433,51 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-slate-600">
-                  <strong>Starter ($15/truck)</strong> gives you the tools to manage compliance yourself &mdash; calculators, deadline alerts, document storage, and ELD sync. <strong>Managed ($59/truck)</strong> means we file your IFTA, IRP, UCR, and 2290 for you. <strong>Full Service ($89/truck)</strong> replaces your compliance agent entirely with a dedicated compliance manager, audit defense, and authority setup.
+                  <strong>Starter ($15/truck)</strong> gives you the tools to manage compliance yourself &mdash; calculators, deadline alerts, document storage, and ELD sync. <strong>Managed ($79/truck, $69 at 6+ trucks)</strong> means we file your IFTA, IRP, UCR, and 2290 for you — no per-filing fees. <strong>Full Service ($119/truck, $109 at 6+ trucks)</strong> replaces your compliance agent entirely with a dedicated compliance manager and audit defense. New carriers usually start with the one-time $449 New Authority Package, which includes the first 90 days of Managed.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Are government fees included in my plan?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  No. Your plan covers tracking, preparing, and filing. Government charges (UCR, 2290 tax, IRP fees, IFTA tax due) are passed through at cost with no markup, and you&apos;ll see the exact amount before any filing is submitted.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">What if PermitIQ makes a filing error?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Then we pay for it. If a filing we manage is late or incorrect because of our error, we cover the resulting penalties and interest and correct the filing free. The underlying tax is always the carrier&apos;s — what we guarantee is our work.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Do you charge per filing?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Subscribers: never. On Managed and Full Service, every filing in your tier is included in the monthly price. No subscription? File-For-Me handles a single filing for $99 (government fees at cost) — the same work traditional agents typically charge $50–$100 per filing for, on top of a monthly fee.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Is there an annual billing discount?</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-slate-600">
+                  Yes — annual billing is pay for 10 months, get 12 (2 months free) on every paid tier: Starter $150/truck/year, Managed $790 (6+ trucks $690), Full Service $1,190 (6+ trucks $1,090).
                 </p>
               </CardContent>
             </Card>
@@ -421,11 +559,21 @@ const PricingPage = () => {
             </Link>
             <div className="flex gap-8 text-sm text-slate-600">
               <Link href="/pricing" className="hover:text-blue-600">Pricing</Link>
+              <Link href="/integrations" className="hover:text-blue-600">Integrations</Link>
+              <Link href="/new-authority" className="hover:text-blue-600">New Authority</Link>
+              <Link href="/blog" className="hover:text-blue-600">Blog</Link>
               <Link href="/terms" className="hover:text-blue-600">Terms of Service</Link>
+              <Link href="/privacy" className="hover:text-blue-600">Privacy Policy</Link>
               <Link href="/login" className="hover:text-blue-600">Sign in</Link>
             </div>
-            <div className="text-sm text-slate-500">
+            <div className="text-sm text-slate-500 text-center md:text-right">
               &copy; 2026 PermitIQ Fleet. All rights reserved.
+              <span className="block text-xs text-slate-400 mt-1">
+                Support:{" "}
+                <a href="mailto:support@permitiqfleet.com" className="hover:text-blue-600">
+                  support@permitiqfleet.com
+                </a>
+              </span>
             </div>
           </div>
         </div>

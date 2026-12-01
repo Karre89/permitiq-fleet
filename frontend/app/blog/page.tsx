@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Truck, ArrowRight, Calculator, Shield, FileText, AlertTriangle, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ChecklistCaptureBox } from "@/components/lead-capture";
 
 export const metadata: Metadata = {
   title: "DOT Compliance Insights | PermitIQ Fleet Blog",
@@ -226,6 +227,13 @@ export default function BlogIndex() {
         </div>
       </section>
 
+      {/* Checklist lead magnet */}
+      <section className="py-12 bg-slate-50 border-t border-slate-200">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ChecklistCaptureBox source="blog-index" />
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="py-12 bg-violet-600">
         <div className="max-w-3xl mx-auto text-center px-4">
@@ -258,11 +266,17 @@ export default function BlogIndex() {
             <div className="flex gap-6 text-xs text-slate-400">
               <Link href="/" className="hover:text-slate-900">Home</Link>
               <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
+              <Link href="/integrations" className="hover:text-slate-900">Integrations</Link>
+              <Link href="/new-authority" className="hover:text-slate-900">New Authority</Link>
               <Link href="/blog" className="hover:text-slate-900">Blog</Link>
               <Link href="/terms" className="hover:text-slate-900">Terms</Link>
+              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
             </div>
             <p className="text-xs text-slate-400">
-              &copy; 2026 PermitIQ Fleet
+              &copy; 2026 PermitIQ Fleet · Support:{" "}
+              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
+                support@permitiqfleet.com
+              </a>
             </p>
           </div>
         </div>

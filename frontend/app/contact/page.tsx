@@ -130,7 +130,12 @@ export default function ContactPage() {
               <Link href="/terms" className="hover:text-slate-900">Terms</Link>
               <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
             </div>
-            <p className="text-xs text-slate-400">&copy; 2026 PermitIQ Fleet</p>
+            <p className="text-xs text-slate-400">
+              &copy; 2026 PermitIQ Fleet · Support:{" "}
+              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
+                support@permitiqfleet.com
+              </a>
+            </p>
           </div>
         </div>
       </footer>

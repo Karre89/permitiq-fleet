@@ -36,7 +36,11 @@ export const PRICE_IDS: Record<string, string> = {
 // No flat-rate tiers — all are per-truck
 export const FLAT_RATE_TIERS: string[] = [];
 
-// File-for-Me one-time payment ($150)
+// File-for-Me one-time payment — $99 per filing as of the 2026-12-01
+// pricing fix. The charged amount lives in the Stripe price object
+// behind this env var: create the $99 price in Stripe and update
+// STRIPE_PRICE_FILE_FOR_ME before deploying the new marketing prices
+// (exact steps in ROUND-ONE-NOTES.md).
 export const FILE_FOR_ME_PRICE_ID = process.env.STRIPE_PRICE_FILE_FOR_ME || "";
 
 // Build tier map, filtering out empty keys to avoid collisions

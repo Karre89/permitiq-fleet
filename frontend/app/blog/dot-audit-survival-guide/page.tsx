@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Truck, ArrowLeft, Shield, CheckCircle2, AlertTriangle, XCircle, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ChecklistCaptureInline } from "@/components/lead-capture";
 
 export const metadata: Metadata = {
   title: "DOT Audit Survival Guide: What to Expect and How to Prepare | PermitIQ Fleet",
@@ -308,6 +309,10 @@ export default function DOTAuditSurvivalGuide() {
             </p>
           </div>
 
+          <div className="mt-10">
+            <ChecklistCaptureInline source="blog-dot-audit-survival-guide" />
+          </div>
+
           {/* CTA */}
           <div className="bg-violet-50 border border-violet-200 rounded-xl p-6 text-center mt-10">
             <h3 className="text-lg font-bold text-slate-900 mb-2">
@@ -342,9 +347,13 @@ export default function DOTAuditSurvivalGuide() {
               <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
               <Link href="/blog" className="hover:text-slate-900">Blog</Link>
               <Link href="/terms" className="hover:text-slate-900">Terms</Link>
+              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
             </div>
             <p className="text-xs text-slate-400">
-              &copy; 2026 PermitIQ Fleet
+              &copy; 2026 PermitIQ Fleet · Support:{" "}
+              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
+                support@permitiqfleet.com
+              </a>
             </p>
           </div>
         </div>

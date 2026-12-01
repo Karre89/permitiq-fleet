@@ -2,11 +2,12 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Truck, ArrowLeft, CheckCircle2, AlertTriangle, FileText, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ChecklistCaptureBox } from "@/components/lead-capture";
 
 export const metadata: Metadata = {
   title: "Every Permit and License You Need to Start a Trucking Company (2026) | PermitIQ Fleet",
   description:
-    "Complete checklist of every permit, license, and registration required to legally start a trucking company in 2026. USDOT, MC number, IFTA, IRP, UCR, BOC-3, and more.",
+    "Complete checklist of every permit, license, and registration required to legally start a trucking company in 2026. USDOT, IFTA, IRP, UCR, BOC-3, and more.",
   openGraph: {
     title: "Every Permit and License You Need to Start a Trucking Company",
     description:
@@ -114,6 +115,10 @@ export default function TruckingPermitsGuide() {
             <p className="text-sm text-slate-600 leading-relaxed mb-4">
               Your authority becomes active after a 10-day waiting period and requires proof of insurance (BMC-91) and a process agent designation (BOC-3) before it can be activated.
             </p>
+
+            <div className="my-10">
+              <ChecklistCaptureBox source="blog-permits-guide-mid" />
+            </div>
 
             <h2 className="text-xl font-bold text-slate-900 mt-10 mb-4">3. BOC-3 Process Agent Designation (Required)</h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-4">
@@ -261,6 +266,10 @@ export default function TruckingPermitsGuide() {
             </p>
           </div>
 
+          <div className="mt-10">
+            <ChecklistCaptureBox source="blog-permits-guide-end" />
+          </div>
+
           {/* CTA */}
           <div className="bg-violet-50 border border-violet-200 rounded-xl p-6 text-center mt-10">
             <h3 className="text-lg font-bold text-slate-900 mb-2">
@@ -291,8 +300,14 @@ export default function TruckingPermitsGuide() {
               <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
               <Link href="/blog" className="hover:text-slate-900">Blog</Link>
               <Link href="/terms" className="hover:text-slate-900">Terms</Link>
+              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
             </div>
-            <p className="text-xs text-slate-400">&copy; 2026 PermitIQ Fleet</p>
+            <p className="text-xs text-slate-400">
+              &copy; 2026 PermitIQ Fleet · Support:{" "}
+              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
+                support@permitiqfleet.com
+              </a>
+            </p>
           </div>
         </div>
       </footer>

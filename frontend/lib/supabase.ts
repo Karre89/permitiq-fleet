@@ -142,6 +142,19 @@ export type IftaMileage = {
   updated_at: string;
 };
 
+export type Lead = {
+  id: string;
+  email: string;
+  source?: string;
+  checklist_requested: boolean;
+  sequence_step: number;
+  email1_sent_at?: string;
+  email2_sent_at?: string;
+  email3_sent_at?: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ComplianceDeadline = {
   id: string;
   company_id: string;
