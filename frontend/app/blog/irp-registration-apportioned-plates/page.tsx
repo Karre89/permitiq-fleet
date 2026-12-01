@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Truck, ArrowLeft, CheckCircle2, AlertTriangle, FileText, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ChecklistCaptureInline } from "@/components/lead-capture";
 
 export const metadata: Metadata = {
   title: "IRP Registration: How Apportioned Plates Work for Trucking (2026) | PermitIQ Fleet",
@@ -232,6 +233,10 @@ export default function IRPRegistrationGuide() {
             </p>
           </div>
 
+          <div className="mt-10">
+            <ChecklistCaptureInline source="blog-irp-registration-apportioned-plates" />
+          </div>
+
           {/* CTA */}
           <div className="bg-violet-50 border border-violet-200 rounded-xl p-6 text-center mt-10">
             <h3 className="text-lg font-bold text-slate-900 mb-2">
@@ -262,8 +267,14 @@ export default function IRPRegistrationGuide() {
               <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
               <Link href="/blog" className="hover:text-slate-900">Blog</Link>
               <Link href="/terms" className="hover:text-slate-900">Terms</Link>
+              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
             </div>
-            <p className="text-xs text-slate-400">&copy; 2026 PermitIQ Fleet</p>
+            <p className="text-xs text-slate-400">
+              &copy; 2026 PermitIQ Fleet · Support:{" "}
+              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
+                support@permitiqfleet.com
+              </a>
+            </p>
           </div>
         </div>
       </footer>

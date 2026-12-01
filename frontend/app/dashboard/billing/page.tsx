@@ -67,7 +67,7 @@ const TIER_INFO: Record<string, { name: string; price: string; perTruck: number;
       "Everything in Managed",
       "Dedicated compliance manager",
       "Audit defense & prep",
-      "New authority setup (MC/DOT)",
+      "New authority setup",
       "Unlimited document storage",
       "Phone support & Slack channel",
     ],

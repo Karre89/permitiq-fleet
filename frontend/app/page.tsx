@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { plans } from "@/lib/plans";
 import {
   Truck,
   FileText,
@@ -13,7 +14,6 @@ import {
   ChevronDown,
   DollarSign,
   AlertTriangle,
-  Star,
   Mail,
   Phone,
   X as XIcon,
@@ -150,7 +150,7 @@ export default function Home() {
                 </Link>
               </div>
               <p className="text-xs text-slate-500">
-                Free forever for your first truck. No credit card required.
+                Free forever for your first truck. No credit card required. Paid plans start with a 14-day free trial.
               </p>
             </div>
 
@@ -433,13 +433,13 @@ export default function Home() {
                 step: "3",
                 title: "We Track Everything",
                 description:
-                  "PermitIQ monitors every deadline — IFTA, IRP, UCR, 2290, and more. Get alerts at 90, 60, 30, and 7 days before expiration.",
+                  "PermitIQ monitors every deadline — IFTA, IRP, UCR, 2290, and more. Get alerts at 30, 14, 7, and 1 day before every deadline.",
               },
               {
                 step: "4",
                 title: "File or Let Us File",
                 description:
-                  "Use our calculators to file yourself, or tap 'File For Me' and we handle the entire filing for $150. One click, done.",
+                  "Use our calculators to file yourself, or tap 'File For Me' and we handle the entire filing for $99. One click, done.",
               },
             ].map((item, idx) => (
               <div key={idx} className="text-center">
@@ -662,73 +662,86 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Founder — built by a carrier (replaces testimonial section) */}
       <section className="py-16 bg-slate-50 border-y border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-              Owner-Operators Love It
-            </h2>
-            <p className="text-sm text-slate-500 mt-2">
-              Join carriers who&apos;ve stopped overpaying on IFTA taxes.
-            </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+            <div>
+              <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+                Meet the Founder
+              </p>
+              <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-4">
+                Kayse Arré
+              </h2>
+              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+                <p>
+                  As an owner-operator myself, I built PermitIQ to solve real
+                  problems I faced every day: compliance software that creates
+                  more work than it saves.
+                </p>
+                <p>
+                  I know what it&apos;s like to sit in a truck stop at 11pm trying to
+                  figure out if your IRP is current, or whether you filed your Q3
+                  IFTA on time, or if that 2290 is about to expire. I&apos;ve been
+                  pulled over at a weigh station with a permit I thought was valid
+                  but wasn&apos;t.
+                </p>
+                <p>
+                  I believe technology should simplify your business, not
+                  complicate it. That&apos;s why every feature we build starts with
+                  real feedback from fleet managers and owner-operators like you.
+                  Your voice shapes our roadmap, and your success is our mission.
+                </p>
+                <p>I invite you to reach out — I&apos;d love to hear from you.</p>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">
+                Get in Touch
+              </div>
+              <a
+                href="mailto:support@permitiqfleet.com"
+                className="flex items-center gap-3 p-4 bg-white rounded-xl border border-slate-200 hover:bg-slate-100 transition-colors"
+              >
+                <Mail className="w-5 h-5 text-violet-600" />
+                <span className="text-sm text-slate-700">
+                  support@permitiqfleet.com
+                </span>
+              </a>
+              <Link
+                href="/register"
+                className="block"
+              >
+                <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 font-medium">
+                  <Phone className="w-4 h-4 mr-2" />
+                  Book a call
+                </Button>
+              </Link>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                PermitIQ is new, and we&apos;d rather earn reviews than print
+                them. When our carriers give us words we can stand behind,
+                they&apos;ll be here — with their names and companies attached.
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Facts strip — product facts only, no customer claims */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-slate-200 mt-12 pt-10">
             {[
-              {
-                quote:
-                  "I used to spend hours every quarter on IFTA paperwork. Now I just tap start, drive, and tap stop. Got a $3,100 credit last quarter I would have missed.",
-                name: "Marcus Williams",
-                title: "Owner-Operator, Texas",
-                stars: 5,
-              },
-              {
-                quote:
-                  "Before PermitIQ, I'd spend Saturday mornings recording IFTA every quarter. Now my drivers tap start, tap stop, and export the report in 30 seconds. Q3 took me 4 minutes total.",
-                name: "Elena Rodriguez",
-                title: "Fleet Owner, Arizona",
-                stars: 5,
-              },
-              {
-                quote:
-                  "Simple as it gets. I'm not tech-savvy but I figured this out in 5 minutes. Best $19 I spend every month.",
-                name: "Bobby Jackson",
-                title: "Owner-Operator, Oklahoma",
-                stars: 5,
-              },
-            ].map((testimonial, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-xl border border-slate-200 p-6"
-              >
-                <div className="flex gap-0.5 mb-3">
-                  {Array.from({ length: testimonial.stars }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className="w-4 h-4 fill-yellow-400 text-yellow-400"
-                    />
-                  ))}
+              { value: "7+", label: "Filing types covered" },
+              { value: "48", label: "States supported" },
+              { value: "30/14/7/1", label: "Deadline alerts, days before due" },
+              { value: "$0", label: "To start — first truck free forever" },
+            ].map((stat, idx) => (
+              <div key={idx} className="text-center">
+                <div className="text-2xl font-bold text-slate-900">
+                  {stat.value}
                 </div>
-                <p className="text-sm text-slate-600 leading-relaxed mb-4">
-                  &ldquo;{testimonial.quote}&rdquo;
-                </p>
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {testimonial.name}
-                  </p>
-                  <p className="text-xs text-slate-400">{testimonial.title}</p>
+                <div className="text-xs text-slate-500 mt-1">
+                  {stat.label}
                 </div>
               </div>
             ))}
-          </div>
-
-          <div className="text-center mt-8">
-            <Link href="/register">
-              <span className="text-sm font-medium text-violet-600 hover:text-violet-700 inline-flex items-center gap-1 transition-colors">
-                Join them today <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </Link>
           </div>
         </div>
       </section>
@@ -749,53 +762,15 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              {
-                name: "Starter",
-                price: "$15",
-                period: "/truck/mo",
-                description: "You file, we track",
-                features: [
-                  "IFTA calculator with tax rates",
-                  "Deadline alerts (email & SMS)",
-                  "FMCSA authority lookup",
-                  "Document upload & storage",
-                  "Audit-ready reports",
-                ],
-                cta: "Start free trial",
-                popular: false,
-              },
-              {
-                name: "Managed",
-                price: "$59",
-                period: "/truck/mo",
-                description: "We file, you drive",
-                features: [
-                  "Everything in Starter",
-                  "We file IFTA quarterly returns",
-                  "We file IRP, UCR & 2290",
-                  "Proactive deadline management",
-                  "Priority support",
-                ],
-                cta: "Start free trial",
-                popular: true,
-              },
-              {
-                name: "Full Service",
-                price: "$89",
-                period: "/truck/mo",
-                description: "Replace your compliance agent",
-                features: [
-                  "Everything in Managed",
-                  "Dedicated compliance manager",
-                  "Audit defense & prep",
-                  "New authority setup",
-                  "Phone support",
-                ],
-                cta: "Start free trial",
-                popular: false,
-              },
-            ].map((tier, idx) => (
+            {plans.map((plan) => ({
+              name: plan.name,
+              price: `$${plan.price}`,
+              period: "/truck/mo",
+              description: plan.tagline,
+              features: plan.features,
+              cta: "Start free trial",
+              popular: plan.popular,
+            })).map((tier, idx) => (
               <div
                 key={idx}
                 className={`relative rounded-xl border p-6 transition-all ${
@@ -852,66 +827,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Founder Story */}
-      <section className="py-16 bg-white border-t border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
-            <div>
-              <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
-                Meet the Founder
-              </p>
-              <h2 className="text-2xl font-bold text-slate-900 mb-4">
-                Kayse Arré
-              </h2>
-              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-                <p>
-                  As an owner-operator myself, I built PermitIQ to solve real
-                  problems I faced every day: compliance software that creates
-                  more work than it saves.
-                </p>
-                <p>
-                  I know what it&apos;s like to sit in a truck stop at 11pm trying to
-                  figure out if your IRP is current, or whether you filed your Q3
-                  IFTA on time, or if that 2290 is about to expire. I&apos;ve been
-                  pulled over at a weigh station with a permit I thought was valid
-                  but wasn&apos;t.
-                </p>
-                <p>
-                  I believe technology should simplify your business, not
-                  complicate it. That&apos;s why every feature we build starts with
-                  real feedback from fleet managers and owner-operators like you.
-                  Your voice shapes our roadmap, and your success is our mission.
-                </p>
-                <p>I invite you to reach out — I&apos;d love to hear from you.</p>
-              </div>
-            </div>
-            <div className="space-y-4">
-              <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">
-                Get in Touch
-              </div>
-              <a
-                href="mailto:support@permitiq.com"
-                className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors"
-              >
-                <Mail className="w-5 h-5 text-violet-600" />
-                <span className="text-sm text-slate-700">
-                  support@permitiq.com
-                </span>
-              </a>
-              <Link
-                href="/register"
-                className="block"
-              >
-                <Button className="w-full bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 font-medium">
-                  <Phone className="w-4 h-4 mr-2" />
-                  Book a call
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ */}
       <section id="faq" className="py-16 bg-slate-50 border-y border-slate-200">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -944,15 +859,19 @@ export default function Home() {
             />
             <FAQItem
               question="What is the 'File For Me' service?"
-              answer="For $150 per filing, we handle the entire process. You tap the 'File For Me' button, we prepare and submit your filing to the appropriate agency, and you get a confirmation when it's done. Available for IFTA, IRP, UCR, HVUT 2290, and MCS-150."
+              answer="For $99 per filing, we handle the entire process. You tap the 'File For Me' button, we prepare and submit your filing to the appropriate agency, and you get a confirmation when it's done. Available for IFTA, IRP, UCR, HVUT 2290, BOC-3, and MCS-150. On Managed and Full Service plans, filings are included — subscribers never pay per-filing fees."
             />
             <FAQItem
               question="Can I import mileage from my ELD?"
-              answer="Yes. PermitIQ supports CSV import from any ELD provider. Direct integrations with Samsara and Geotab are coming soon. Upload your mileage export and we'll automatically break it down by state for IFTA calculations."
+              answer="Yes. PermitIQ supports CSV import from any ELD provider — upload your mileage export and we'll automatically break it down by state for IFTA calculations. Our direct Samsara integration is built in: connect your account and your mileage syncs automatically. Geotab and Motive integrations are coming soon."
             />
             <FAQItem
               question="What happens if I miss a deadline?"
-              answer="That's exactly what PermitIQ prevents. We send alerts at 90, 60, 30, 14, 7, and 1 day before every deadline — via email and SMS. If you're on our Managed or Full Service plan, we proactively file before deadlines so you never have to worry."
+              answer="That's exactly what PermitIQ prevents. We send alerts at 30, 14, 7, and 1 day before every deadline — via email and SMS. If you're on our Managed or Full Service plan, we proactively file before deadlines so you never have to worry."
+            />
+            <FAQItem
+              question="What if PermitIQ files something wrong?"
+              answer="Then we pay for it. If a filing we manage is late or incorrect because of our error, we cover the resulting penalties and interest — and we correct the filing free. Your filings stay legally yours and the tax itself is always yours; what we guarantee is our work."
             />
           </div>
 
@@ -1013,6 +932,15 @@ export default function Home() {
               <p className="text-xs text-slate-500 leading-relaxed">
                 Trucking compliance automation for fleets of every size.
               </p>
+              <p className="text-xs text-slate-500 mt-2">
+                Support:{" "}
+                <a
+                  href="mailto:support@permitiqfleet.com"
+                  className="text-violet-600 hover:text-violet-700"
+                >
+                  support@permitiqfleet.com
+                </a>
+              </p>
             </div>
 
             {/* Product */}
@@ -1034,6 +962,16 @@ export default function Home() {
                 <li>
                   <Link href="#features" className="hover:text-slate-900 transition-colors">
                     Compliance Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/integrations" className="hover:text-slate-900 transition-colors">
+                    Integrations
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/new-authority" className="hover:text-slate-900 transition-colors">
+                    New Authority
                   </Link>
                 </li>
                 <li>
