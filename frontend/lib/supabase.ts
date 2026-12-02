@@ -174,3 +174,66 @@ export type ComplianceDeadline = {
   created_at: string;
   updated_at: string;
 };
+
+export type FilingJobStatus =
+  | "upcoming"
+  | "data_needed"
+  | "drafted"
+  | "flagged"
+  | "awaiting_approval"
+  | "approved"
+  | "submitted"
+  | "confirmed"
+  | "escalated";
+
+export type FilingJobType =
+  | "IFTA"
+  | "IRP"
+  | "FORM_2290"
+  | "UCR"
+  | "MCS_150"
+  | "BOC_3";
+
+export type AgentFlag = {
+  kind: string;
+  message: string;
+  severity: "low" | "medium" | "high";
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type FilingJob = {
+  id: string;
+  company_id: string;
+  truck_id?: string | null;
+  deadline_id?: string | null;
+  filing_type: FilingJobType;
+  period: string;
+  due_date: string;
+  status: FilingJobStatus;
+  draft_payload?: Record<string, unknown> | null;
+  flags: AgentFlag[];
+  asks_count: number;
+  last_ask_at?: string | null;
+  confirmation_ref?: string | null;
+  submitted_at?: string | null;
+  confirmed_at?: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AgentEvent = {
+  id: string;
+  job_id?: string | null;
+  company_id: string;
+  event_type: string;
+  message: string;
+  created_at: string;
+};
+
+export type AgentSettings = {
+  company_id: string;
+  approval_mode: "all" | "flagged_only";
+  created_at: string;
+  updated_at: string;
+};

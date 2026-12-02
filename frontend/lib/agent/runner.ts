@@ -1,0 +1,634 @@
+/**
+ * Compliance Agent — runner.
+ *
+ * Called by /api/cron/agent-run with a service-role Supabase client.
+ * For every company it:
+ *   1. Generates filing jobs from compliance_deadlines (the canonical
+ *      obligation source) plus the BOC-3 missing/onboarding check.
+ *   2. Promotes jobs drafted on a previous run to awaiting_approval
+ *      (or approved, when approval_mode = 'flagged_only' and no flag
+ *      is unresolved).
+ *   3. Advances upcoming / data_needed / escalated jobs: gathers the
+ *      data that exists (ifta_mileage — attempting a live Samsara sync
+ *      first when connected — documents, trucks, company profile),
+ *      then either drafts the filing or asks the carrier for what is
+ *      missing (max 3 asks, then escalated).
+ *
+ * Email degrades exactly like the leads system: sendEmail resolves
+ * { sent: false } when RESEND_API_KEY is absent, and a failed send
+ * never counts as an ask and never crashes the run.
+ */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendEmail } from "@/lib/email";
+import { fetchSamsaraIfta } from "@/lib/samsara";
+import type { IftaMileageInput } from "@/lib/ifta";
+import { candidateFromDeadline, parseIftaPeriod, priorIftaPeriod } from "./generate";
+import {
+  assessData,
+  buildDraft,
+  type CompanySnapshot,
+  type JobData,
+  type TruckSnapshot,
+} from "./drafts";
+import { dataRequestEmail } from "./emails";
+import {
+  ASK_INTERVAL_DAYS,
+  FILING_TYPE_LABELS,
+  MAX_ASKS,
+  OPEN_STATUSES,
+  unresolvedFlags,
+  type FilingJob,
+} from "./types";
+
+export interface AgentRunSummary {
+  success: boolean;
+  companiesProcessed: number;
+  jobsCreated: number;
+  jobsAdvanced: number;
+  draftsCreated: number;
+  emailsSent: number;
+  emailsPending: number;
+  escalated: number;
+  errors: string[];
+  timestamp: string;
+}
+
+type Db = SupabaseClient;
+
+function dateStr(d: Date): string {
+  return d.toISOString().split("T")[0];
+}
+
+function daysBetween(a: Date, b: Date): number {
+  return Math.floor((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+async function logEvent(
+  db: Db,
+  companyId: string,
+  jobId: string | null,
+  eventType: string,
+  message: string,
+): Promise<void> {
+  const { error } = await db.from("agent_events").insert({
+    company_id: companyId,
+    job_id: jobId,
+    event_type: eventType,
+    message,
+  });
+  if (error) console.error("[agent] failed to log event:", error.message);
+}
+
+async function updateJob(db: Db, jobId: string, patch: Record<string, unknown>): Promise<void> {
+  const { error } = await db.from("filing_jobs").update(patch).eq("id", jobId);
+  if (error) console.error("[agent] failed to update job:", error.message);
+}
+
+// --- Job generation ---
+
+async function generateJobs(
+  db: Db,
+  company: CompanySnapshot,
+  now: Date,
+  summary: AgentRunSummary,
+): Promise<void> {
+  const { data: deadlines } = await db
+    .from("compliance_deadlines")
+    .select("*")
+    .eq("company_id", company.id)
+    .in("status", ["upcoming", "due_soon", "overdue"]);
+
+  for (const deadline of deadlines ?? []) {
+    const candidate = candidateFromDeadline(deadline, now);
+    if (!candidate) continue;
+
+    const { data: existing } = await db
+      .from("filing_jobs")
+      .select("id, status, due_date")
+      .eq("company_id", company.id)
+      .eq("filing_type", candidate.filingType)
+      .eq("period", candidate.period)
+      .maybeSingle();
+
+    if (!existing) {
+      const { data: job, error } = await db
+        .from("filing_jobs")
+        .insert({
+          company_id: company.id,
+          truck_id: candidate.truckId,
+          deadline_id: candidate.deadlineId,
+          filing_type: candidate.filingType,
+          period: candidate.period,
+          due_date: candidate.dueDate,
+          status: "upcoming",
+        })
+        .select("id")
+        .single();
+      if (!error && job) {
+        summary.jobsCreated++;
+        await logEvent(
+          db,
+          company.id,
+          job.id,
+          "job_created",
+          `Agent opened the ${FILING_TYPE_LABELS[candidate.filingType]} job for ${candidate.period} (due ${candidate.dueDate}).`,
+        );
+      }
+    } else if (existing.status === "upcoming" && existing.due_date !== candidate.dueDate) {
+      await updateJob(db, existing.id, { due_date: candidate.dueDate });
+    }
+  }
+
+  // BOC-3: no deadline template exists (one-time filing, skipped by
+  // generateStandardDeadlines). Open an onboarding job when there is
+  // no BOC_3 job yet and no BOC-3 filing on record.
+  const { data: existingBoc } = await db
+    .from("filing_jobs")
+    .select("id")
+    .eq("company_id", company.id)
+    .eq("filing_type", "BOC_3")
+    .limit(1);
+  if (!existingBoc || existingBoc.length === 0) {
+    const { data: bocFilings } = await db
+      .from("filings")
+      .select("id")
+      .eq("company_id", company.id)
+      .ilike("filing_type", "%boc%")
+      .limit(1);
+    if (!bocFilings || bocFilings.length === 0) {
+      const due = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const { data: job, error } = await db
+        .from("filing_jobs")
+        .insert({
+          company_id: company.id,
+          filing_type: "BOC_3",
+          period: "initial",
+          due_date: dateStr(due),
+          status: "upcoming",
+        })
+        .select("id")
+        .single();
+      if (!error && job) {
+        summary.jobsCreated++;
+        await logEvent(
+          db,
+          company.id,
+          job.id,
+          "job_created",
+          "Agent opened the BOC-3 Process Agent job (initial) — no BOC-3 filing on record.",
+        );
+      }
+    }
+  }
+}
+
+// --- Data gathering ---
+
+function aggregateRows(
+  rows: Array<{ jurisdiction: string; miles: unknown; fuel_gallons: unknown }>,
+): IftaMileageInput[] {
+  const map = new Map<string, IftaMileageInput>();
+  for (const row of rows) {
+    const existing = map.get(row.jurisdiction) ?? {
+      jurisdiction: row.jurisdiction,
+      miles: 0,
+      fuel_gallons: 0,
+    };
+    existing.miles += Number(row.miles) || 0;
+    existing.fuel_gallons += Number(row.fuel_gallons) || 0;
+    map.set(row.jurisdiction, existing);
+  }
+  return Array.from(map.values());
+}
+
+async function fetchIftaRows(
+  db: Db,
+  companyId: string,
+  quarter: number,
+  year: number,
+): Promise<IftaMileageInput[]> {
+  const { data } = await db
+    .from("ifta_mileage")
+    .select("jurisdiction, miles, fuel_gallons")
+    .eq("company_id", companyId)
+    .eq("quarter", quarter)
+    .eq("year", year);
+  return aggregateRows(data ?? []);
+}
+
+/**
+ * Best-effort live Samsara sync for one quarter, mirroring the manual
+ * sync in app/api/integrations/samsara (fleet-level rows, truck_id
+ * null). Samsara provides miles only — fuel still has to come from
+ * the carrier's records. Returns true when rows were written.
+ */
+async function trySamsaraSync(
+  db: Db,
+  companyId: string,
+  quarter: number,
+  year: number,
+): Promise<boolean> {
+  const { data: integration } = await db
+    .from("integrations")
+    .select("api_token")
+    .eq("company_id", companyId)
+    .eq("provider", "samsara")
+    .eq("is_active", true)
+    .maybeSingle();
+  if (!integration?.api_token) return false;
+
+  let results;
+  try {
+    results = await fetchSamsaraIfta(integration.api_token, quarter, year);
+  } catch (err) {
+    console.error("[agent] Samsara sync failed:", err);
+    return false;
+  }
+  if (results.length === 0) return false;
+
+  const aggregated = new Map<string, number>();
+  for (const vehicle of results) {
+    for (const j of vehicle.jurisdictions) {
+      aggregated.set(j.state, (aggregated.get(j.state) ?? 0) + j.miles);
+    }
+  }
+
+  for (const [jurisdiction, miles] of Array.from(aggregated.entries())) {
+    const { data: existing } = await db
+      .from("ifta_mileage")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("quarter", quarter)
+      .eq("year", year)
+      .eq("jurisdiction", jurisdiction)
+      .is("truck_id", null)
+      .maybeSingle();
+    if (existing) {
+      await db
+        .from("ifta_mileage")
+        .update({ miles, updated_at: new Date().toISOString() })
+        .eq("id", existing.id);
+    } else {
+      await db.from("ifta_mileage").insert({
+        company_id: companyId,
+        truck_id: null,
+        quarter,
+        year,
+        jurisdiction,
+        miles,
+        fuel_gallons: 0,
+      });
+    }
+  }
+
+  await db
+    .from("integrations")
+    .update({ last_synced_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("company_id", companyId)
+    .eq("provider", "samsara");
+
+  return true;
+}
+
+interface GatheredData {
+  data: JobData;
+  samsaraSynced: boolean;
+}
+
+async function gatherJobData(
+  db: Db,
+  company: CompanySnapshot,
+  job: FilingJob,
+): Promise<GatheredData> {
+  const [{ data: truckRows }, { data: docRows }] = await Promise.all([
+    db
+      .from("trucks")
+      .select("id, vin, license_plate, state, year, make, model, status")
+      .eq("company_id", company.id)
+      .limit(500),
+    db.from("documents").select("file_type").eq("company_id", company.id),
+  ]);
+
+  const trucks = (truckRows ?? []) as TruckSnapshot[];
+  const documentTypes = Array.from(
+    new Set((docRows ?? []).map((d: { file_type: string }) => d.file_type)),
+  );
+
+  let iftaRows: IftaMileageInput[] = [];
+  let priorIftaRows: IftaMileageInput[] = [];
+  let distanceRows: IftaMileageInput[] = [];
+  let samsaraSynced = false;
+
+  if (job.filing_type === "IFTA") {
+    const parsed = parseIftaPeriod(job.period);
+    if (parsed) {
+      iftaRows = await fetchIftaRows(db, company.id, parsed.quarter, parsed.year);
+      if (iftaRows.length === 0) {
+        samsaraSynced = await trySamsaraSync(db, company.id, parsed.quarter, parsed.year);
+        if (samsaraSynced) {
+          iftaRows = await fetchIftaRows(db, company.id, parsed.quarter, parsed.year);
+        }
+      }
+      const priorPeriod = priorIftaPeriod(job.period);
+      const priorParsed = priorPeriod ? parseIftaPeriod(priorPeriod) : null;
+      if (priorParsed) {
+        priorIftaRows = await fetchIftaRows(db, company.id, priorParsed.quarter, priorParsed.year);
+      }
+    }
+  }
+
+  if (job.filing_type === "IRP") {
+    // Distance records = most recent quarter present in ifta_mileage.
+    const { data: latest } = await db
+      .from("ifta_mileage")
+      .select("quarter, year")
+      .eq("company_id", company.id)
+      .order("year", { ascending: false })
+      .order("quarter", { ascending: false })
+      .limit(1);
+    if (latest && latest.length > 0) {
+      distanceRows = await fetchIftaRows(db, company.id, latest[0].quarter, latest[0].year);
+    }
+  }
+
+  return {
+    data: { company, trucks, documentTypes, iftaRows, priorIftaRows, distanceRows },
+    samsaraSynced,
+  };
+}
+
+// --- Advancement ---
+
+async function handleIncomplete(
+  db: Db,
+  company: CompanySnapshot,
+  job: FilingJob,
+  missing: string[],
+  now: Date,
+  summary: AgentRunSummary,
+): Promise<void> {
+  // Escalated jobs stay escalated until the data shows up (they are
+  // still assessed every run, so a completed data set revives them).
+  if (job.status === "escalated") return;
+
+  if (!company.email) {
+    await updateJob(db, job.id, { status: "escalated" });
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "escalated",
+      `Escalated: no contact email on the company profile, so the agent cannot request the missing data (${missing.join("; ")}).`,
+    );
+    summary.escalated++;
+    summary.jobsAdvanced++;
+    return;
+  }
+
+  if (job.asks_count >= MAX_ASKS) {
+    await updateJob(db, job.id, { status: "escalated" });
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "escalated",
+      `Escalated after ${MAX_ASKS} data requests with no response. Still missing: ${missing.join("; ")}.`,
+    );
+    summary.escalated++;
+    summary.jobsAdvanced++;
+    return;
+  }
+
+  const lastAsk = job.last_ask_at ? new Date(job.last_ask_at) : null;
+  const askDue = !lastAsk || daysBetween(lastAsk, now) >= ASK_INTERVAL_DAYS;
+
+  if (!askDue) {
+    if (job.status === "upcoming") {
+      await updateJob(db, job.id, { status: "data_needed" });
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "data_needed",
+        `Waiting on missing data: ${missing.join("; ")}.`,
+      );
+      summary.jobsAdvanced++;
+    }
+    return;
+  }
+
+  const askNumber = job.asks_count + 1;
+  const template = dataRequestEmail({
+    companyName: company.name,
+    filingType: job.filing_type,
+    period: job.period,
+    dueDate: job.due_date,
+    missing,
+    jobId: job.id,
+    askNumber,
+  });
+  const result = await sendEmail({
+    to: company.email,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+  });
+
+  if (result.sent) {
+    await updateJob(db, job.id, {
+      status: "data_needed",
+      asks_count: askNumber,
+      last_ask_at: now.toISOString(),
+    });
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "data_requested",
+      `Data request #${askNumber} sent to ${company.email}. Missing: ${missing.join("; ")}.`,
+    );
+    summary.emailsSent++;
+    summary.jobsAdvanced++;
+  } else {
+    // No RESEND_API_KEY (or provider error): the ask does not count
+    // and the job simply waits in data_needed — same contract as the
+    // lead-sequence cron.
+    if (job.status === "upcoming") {
+      await updateJob(db, job.id, { status: "data_needed" });
+      summary.jobsAdvanced++;
+    }
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "data_request_pending",
+      `Data request could not be sent (${result.reason ?? "unknown"}). Missing: ${missing.join("; ")}.`,
+    );
+    summary.emailsPending++;
+  }
+}
+
+async function advanceCompanyJobs(
+  db: Db,
+  company: CompanySnapshot,
+  approvalMode: "all" | "flagged_only",
+  now: Date,
+  summary: AgentRunSummary,
+): Promise<void> {
+  const { data: jobRows, error } = await db
+    .from("filing_jobs")
+    .select("*")
+    .eq("company_id", company.id)
+    .in("status", OPEN_STATUSES)
+    .order("due_date", { ascending: true });
+  if (error) {
+    summary.errors.push(`company ${company.id}: ${error.message}`);
+    return;
+  }
+  const jobs = (jobRows ?? []) as FilingJob[];
+
+  // Phase A: promote jobs drafted on a previous run.
+  for (const job of jobs) {
+    if (job.status !== "drafted" && job.status !== "flagged") continue;
+    const open = unresolvedFlags(job);
+    if (approvalMode === "flagged_only" && open.length === 0) {
+      await updateJob(db, job.id, { status: "approved" });
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "auto_approved",
+        "Auto-approved: approval mode is flagged_only and no flags are unresolved.",
+      );
+    } else {
+      await updateJob(db, job.id, { status: "awaiting_approval" });
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "awaiting_approval",
+        open.length > 0
+          ? `Draft ready with ${open.length} unresolved flag${open.length === 1 ? "" : "s"} — awaiting human approval.`
+          : "Draft ready — awaiting human approval.",
+      );
+    }
+    summary.jobsAdvanced++;
+  }
+
+  // Phase B: assess and draft the jobs that still need data or a draft.
+  for (const job of jobs) {
+    if (job.status !== "upcoming" && job.status !== "data_needed" && job.status !== "escalated") {
+      continue;
+    }
+
+    const { data, samsaraSynced } = await gatherJobData(db, company, job);
+    if (samsaraSynced) {
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "data_synced",
+        `Synced jurisdiction mileage from Samsara for ${job.period}.`,
+      );
+    }
+
+    const assessment = assessData(job.filing_type, job.period, data);
+    if (!assessment.complete) {
+      await handleIncomplete(db, company, job, assessment.missing, now, summary);
+      continue;
+    }
+
+    const quarterYear =
+      job.filing_type === "IFTA" ? parseIftaPeriod(job.period) : null;
+    const { payload, flags } = buildDraft(job.filing_type, job.period, quarterYear, data, now);
+    const newStatus = flags.length > 0 ? "flagged" : "drafted";
+    await updateJob(db, job.id, {
+      status: newStatus,
+      draft_payload: payload,
+      flags,
+    });
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "draft_created",
+      job.status === "escalated"
+        ? "Data is now complete — draft prepared and the job is back on track."
+        : `Draft prepared for ${FILING_TYPE_LABELS[job.filing_type]} (${job.period}).`,
+    );
+    if (flags.length > 0) {
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "flags_raised",
+        `${flags.length} flag${flags.length === 1 ? "" : "s"} raised: ${flags.map((f) => f.message).join(" ")}`,
+      );
+    }
+    summary.draftsCreated++;
+    summary.jobsAdvanced++;
+  }
+}
+
+// --- Entry point ---
+
+export async function runAgent(db: Db, now: Date = new Date()): Promise<AgentRunSummary> {
+  const summary: AgentRunSummary = {
+    success: true,
+    companiesProcessed: 0,
+    jobsCreated: 0,
+    jobsAdvanced: 0,
+    draftsCreated: 0,
+    emailsSent: 0,
+    emailsPending: 0,
+    escalated: 0,
+    errors: [],
+    timestamp: now.toISOString(),
+  };
+
+  // Defensive: if migration 010 has not been run, report and stop —
+  // never crash the cron fleet.
+  const { error: probeError } = await db
+    .from("filing_jobs")
+    .select("id", { count: "exact", head: true });
+  if (probeError) {
+    summary.success = false;
+    summary.errors.push(
+      `filing_jobs is not available (${probeError.message}). Run migration 010_agent.sql in Supabase.`,
+    );
+    return summary;
+  }
+
+  const { data: companies, error: companiesError } = await db
+    .from("companies")
+    .select("id, name, email, usdot_number, mc_number, address, city, state, zip_code, phone");
+  if (companiesError) {
+    summary.success = false;
+    summary.errors.push(`companies query failed: ${companiesError.message}`);
+    return summary;
+  }
+
+  for (const company of (companies ?? []) as CompanySnapshot[]) {
+    summary.companiesProcessed++;
+    try {
+      const { data: settings } = await db
+        .from("agent_settings")
+        .select("approval_mode")
+        .eq("company_id", company.id)
+        .maybeSingle();
+      const approvalMode = settings?.approval_mode === "flagged_only" ? "flagged_only" : "all";
+
+      await generateJobs(db, company, now, summary);
+      await advanceCompanyJobs(db, company, approvalMode, now, summary);
+    } catch (err) {
+      console.error(`[agent] company ${company.id} failed:`, err);
+      summary.errors.push(
+        `company ${company.id}: ${err instanceof Error ? err.message : "unknown error"}`,
+      );
+    }
+  }
+
+  if (summary.errors.length > 0) summary.success = false;
+  return summary;
+}

@@ -34,6 +34,7 @@ import {
   X,
   Users,
   ShieldCheck,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ const fleetDropdown = [
 
 const complianceDropdown = [
   { name: "Filings", href: "/dashboard/filings", icon: FileText },
+  { name: "Agent", href: "/dashboard/agent", icon: Bot },
   { name: "Compliance", href: "/dashboard/compliance", icon: ShieldCheck },
   { name: "Deadlines", href: "/dashboard/deadlines", icon: CalendarClock },
 ];
