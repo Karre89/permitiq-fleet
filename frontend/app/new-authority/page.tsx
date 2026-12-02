@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import {
-  Truck,
   ArrowRight,
   CheckCircle2,
   ShieldCheck,
@@ -11,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getPlan } from "@/lib/plans";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
+import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "New Authority? Your First 90 Days of Deadlines, Handled | PermitIQ Fleet",
@@ -102,89 +102,22 @@ const faqs = [
   },
 ];
 
-function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-50 bg-white border-b border-slate-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="p-1.5 bg-slate-900 rounded-lg">
-              <Truck className="h-4 w-4 text-white" />
-            </div>
-            <span className="text-lg font-bold text-slate-900 tracking-tight">
-              Permit<span className="text-violet-600">IQ</span>
-            </span>
-          </Link>
-          <nav className="hidden md:flex items-center gap-6">
-            <Link href="/#features" className="text-sm text-slate-600 hover:text-slate-900">Features</Link>
-            <Link href="/pricing" className="text-sm text-slate-600 hover:text-slate-900">Pricing</Link>
-            <Link href="/integrations" className="text-sm text-slate-600 hover:text-slate-900">Integrations</Link>
-            <Link href="/blog" className="text-sm text-slate-600 hover:text-slate-900">Blog</Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900 hidden sm:block">Log in</Link>
-            <Link href="/register">
-              <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-4 font-medium">Try Free</Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function SiteFooter() {
-  return (
-    <footer className="bg-white border-t border-slate-200 py-8">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-slate-900 rounded-lg"><Truck className="h-3 w-3 text-white" /></div>
-            <span className="text-sm font-bold text-slate-900">Permit<span className="text-violet-600">IQ</span></span>
-          </div>
-          <div className="flex gap-6 text-xs text-slate-400">
-            <Link href="/" className="hover:text-slate-900">Home</Link>
-            <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
-            <Link href="/integrations" className="hover:text-slate-900">Integrations</Link>
-            <Link href="/blog" className="hover:text-slate-900">Blog</Link>
-            <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-            <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-          </div>
-          <p className="text-xs text-slate-400">
-            &copy; 2026 PermitIQ Fleet · Support:{" "}
-            <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
-              support@permitiqfleet.com
-            </a>
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
 export default function NewAuthorityPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-night-base text-night-ink">
       <SiteHeader />
 
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800">
-        <div
-          className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(255,255,255,0.3) 50px, rgba(255,255,255,0.3) 52px)",
-          }}
-        />
+      <section className="relative overflow-hidden bg-night-base">
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-violet-300 mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-night-panel border border-night-line text-xs font-medium text-brand mb-6">
               For newly granted FMCSA authority
             </div>
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-4 leading-tight">
+            <h1 className="font-display text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4 leading-tight">
               Authority Granted. Now the Deadlines Start.
             </h1>
-            <p className="text-sm md:text-base text-slate-400 max-w-2xl mb-4 leading-relaxed">
+            <p className="text-sm md:text-base text-night-mute max-w-2xl mb-4 leading-relaxed">
               Your grant letter was the easy part. In your first 90 days
               you&apos;re on the hook for UCR registration, an IFTA license and
               decals, apportioned IRP plates, a Form 2290, a drug &amp; alcohol
@@ -192,25 +125,25 @@ export default function NewAuthorityPage() {
               IFTA return. Miss one and you&apos;re paying fines, or worse,
               parked.
             </p>
-            <p className="text-sm md:text-base text-slate-400 max-w-2xl mb-8 leading-relaxed">
+            <p className="text-sm md:text-base text-night-mute max-w-2xl mb-8 leading-relaxed">
               PermitIQ builds your personal deadline calendar from your DOT
               number and tracks every one of them. Or hand us the keys and we
               file for you.
             </p>
             <div className="flex flex-col sm:flex-row items-start gap-3 mb-6">
               <Link href="/register">
-                <Button className="bg-violet-600 hover:bg-violet-700 text-white font-medium h-11 px-6 text-sm">
+                <Button className="bg-brand hover:bg-brand-hover text-night-base font-semibold h-11 px-6 text-sm rounded-md shadow-none">
                   Start free — enter your DOT number
                 </Button>
               </Link>
               <Link href="#checklist">
-                <span className="text-sm text-slate-400 hover:text-white font-medium inline-flex items-center gap-1 transition-colors h-11 leading-[2.75rem]">
+                <span className="text-sm text-night-mute hover:text-white font-medium inline-flex items-center gap-1 transition-colors h-11 leading-[2.75rem]">
                   Or get the free First-90-Days Checklist{" "}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </Link>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-night-mute">
               Free forever for your first truck. No credit card required. 3
               fields and you&apos;re in.
             </p>
@@ -219,33 +152,33 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* The deadline stack */}
-      <section id="deadline-stack" className="py-16 bg-white">
+      <section id="deadline-stack" className="py-16 bg-night-panel border-y border-night-line">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-widest mb-3">
               The First 90 Days
             </p>
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
               Everything that comes due in your first 90 days
             </h2>
-            <p className="text-sm text-slate-500 mt-2 max-w-2xl mx-auto">
+            <p className="text-sm text-night-mute mt-2 max-w-2xl mx-auto">
               Getting your authority made you legal to <em>apply</em> to run.
               These are the items that make you legal to <em>haul</em> — and
               keep you that way:
             </p>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <div className="overflow-x-auto rounded-md border border-night-line">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">
+                <tr className="bg-night-base border-b border-night-line">
+                  <th className="px-4 py-3 font-semibold text-night-ink whitespace-nowrap">
                     Item
                   </th>
-                  <th className="px-4 py-3 font-semibold text-slate-900">
+                  <th className="px-4 py-3 font-semibold text-night-ink">
                     What it is
                   </th>
-                  <th className="px-4 py-3 font-semibold text-slate-900">
+                  <th className="px-4 py-3 font-semibold text-night-ink">
                     When it&apos;s due
                   </th>
                 </tr>
@@ -254,15 +187,15 @@ export default function NewAuthorityPage() {
                 {deadlines.map((row, i) => (
                   <tr
                     key={row.item}
-                    className={i % 2 === 0 ? "bg-white" : "bg-slate-50/60"}
+                    className={i % 2 === 0 ? "bg-night-panel" : "bg-night-base"}
                   >
-                    <td className="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap align-top">
+                    <td className="px-4 py-3 font-semibold text-night-ink whitespace-nowrap align-top">
                       {row.item}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 leading-relaxed">
+                    <td className="px-4 py-3 text-night-mute leading-relaxed">
                       {row.what}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 leading-relaxed">
+                    <td className="px-4 py-3 text-night-mute leading-relaxed">
                       {row.when}
                     </td>
                   </tr>
@@ -271,18 +204,18 @@ export default function NewAuthorityPage() {
             </table>
           </div>
 
-          <p className="text-sm text-slate-500 mt-6 text-center max-w-2xl mx-auto">
+          <p className="text-sm text-night-mute mt-6 text-center max-w-2xl mx-auto">
             That&apos;s ten separate systems, ten logins, and ten chances to
             miss a date in the same quarter you&apos;re trying to book your
             first loads.
           </p>
           <div className="text-center mt-6">
-            <p className="text-sm text-slate-600 mb-3">
+            <p className="text-sm text-night-mute mb-3">
               PermitIQ puts every one of these on a single calendar tied to
               your DOT number.
             </p>
             <Link href="/register">
-              <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-5 font-medium">
+              <Button className="bg-brand hover:bg-brand-hover text-night-base text-sm h-9 px-5 font-semibold rounded-md shadow-none">
                 Start free <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </Link>
@@ -291,16 +224,16 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* Checklist lead magnet */}
-      <section id="checklist" className="py-16 bg-slate-50 border-y border-slate-200">
+      <section id="checklist" className="py-16 bg-night-base">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
-            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-widest mb-3">
               Free Download
             </p>
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
               Take the checklist with you
             </h2>
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="text-sm text-night-mute mt-2">
               The whole first-90-days stack as a one-page PDF — print it,
               pin it in the cab, work it in order.
             </p>
@@ -310,13 +243,13 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* How it works */}
-      <section className="py-16 bg-slate-50 border-y border-slate-200">
+      <section className="py-16 bg-night-panel border-y border-night-line">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-widest mb-3">
               How It Works
             </p>
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
               Three fields. Every deadline. Handled.
             </h2>
           </div>
@@ -342,13 +275,13 @@ export default function NewAuthorityPage() {
               },
             ].map((item) => (
               <div key={item.step} className="text-center">
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-violet-600 text-white text-sm font-bold mb-4">
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-brand text-night-base font-display text-sm font-extrabold mb-4">
                   {item.step}
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900 mb-2">
+                <h3 className="font-display text-sm font-bold text-night-ink mb-2">
                   {item.title}
                 </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
+                <p className="text-sm text-night-mute leading-relaxed">
                   {item.description}
                 </p>
               </div>
@@ -358,13 +291,13 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* Which plan fits */}
-      <section className="py-16 bg-white">
+      <section className="py-16 bg-night-base">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-widest mb-3">
               Pricing
             </p>
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
               Most new carriers start with the $449 package. Here&apos;s why.
             </h2>
           </div>
@@ -397,22 +330,20 @@ export default function NewAuthorityPage() {
               return (
                 <div
                   key={tier.plan.slug}
-                  className={`rounded-xl border p-6 ${
-                    tier.highlight
-                      ? "border-violet-300 bg-violet-50/30 shadow-md"
-                      : "border-slate-200 bg-white"
+                  className={`rounded-md border p-6 bg-night-panel ${
+                    tier.highlight ? "border-brand" : "border-night-line"
                   }`}
                 >
-                  <div className="inline-flex p-2 rounded-lg bg-violet-50 mb-4">
-                    <Icon className="w-5 h-5 text-violet-600" />
+                  <div className="inline-flex p-2 rounded-md bg-brand/10 mb-4">
+                    <Icon className="w-5 h-5 text-brand" />
                   </div>
-                  <h3 className="text-base font-semibold text-slate-900 mb-1">
+                  <h3 className="font-display text-base font-bold text-night-ink mb-1">
                     {tier.plan.name} — ${tier.plan.price}/truck/mo
                   </h3>
-                  <p className="text-xs text-slate-400 mb-3">
+                  <p className="text-xs text-night-mute mb-3">
                     {tier.plan.tagline}.
                   </p>
-                  <p className="text-sm text-slate-600 leading-relaxed">
+                  <p className="text-sm text-night-mute leading-relaxed">
                     {tier.description}
                   </p>
                 </div>
@@ -421,26 +352,26 @@ export default function NewAuthorityPage() {
           </div>
 
           <div className="max-w-3xl mx-auto text-center">
-            <p className="text-sm text-slate-600 leading-relaxed mb-3">
-              <strong className="text-slate-900">
+            <p className="text-sm text-night-mute leading-relaxed mb-3">
+              <strong className="text-night-ink">
                 Our recommendation for your first 90 days:
               </strong>{" "}
               start with the{" "}
-              <strong className="text-slate-900">
+              <strong className="text-night-ink">
                 New Authority Package — $449 one-time
               </strong>{" "}
               while the setup stack is due. It covers your authority
               application, BOC-3, UCR, and IFTA/IRP account setup, configures
               your first-90-days deadline calendar, and includes your first
               90 days of Managed filings. After that, stay on{" "}
-              <strong className="text-slate-900">Managed</strong> for ongoing
+              <strong className="text-night-ink">Managed</strong> for ongoing
               filings, or step up to{" "}
-              <strong className="text-slate-900">Full Service</strong> if you
+              <strong className="text-night-ink">Full Service</strong> if you
               want a dedicated compliance manager and audit defense through
               your new-entrant window. No contracts, cancel or change tiers
               anytime.
             </p>
-            <p className="text-sm text-slate-500 leading-relaxed mb-6">
+            <p className="text-sm text-night-mute leading-relaxed mb-6">
               For comparison: traditional compliance agents charge
               $110–$150 per truck per month — and commonly add ~$100 every
               time they file something for you. Standalone new-authority
@@ -450,7 +381,7 @@ export default function NewAuthorityPage() {
               fees after that.
             </p>
             <Link href="/register">
-              <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 px-6 font-medium">
+              <Button className="bg-brand hover:bg-brand-hover text-night-base text-sm h-10 px-6 font-semibold rounded-md shadow-none">
                 Start free — first truck free on every plan
               </Button>
             </Link>
@@ -459,37 +390,37 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* Trust block */}
-      <section className="py-16 bg-slate-50 border-y border-slate-200">
+      <section className="py-16 bg-night-panel border-y border-night-line">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <p className="text-xs font-medium text-violet-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-semibold text-brand uppercase tracking-widest mb-3">
               Read This First
             </p>
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
               Who files, who pays, who answers the phone
             </h2>
-            <p className="text-sm text-slate-500 mt-2">
+            <p className="text-sm text-night-mute mt-2">
               Read this before you hand anyone your DOT number.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">
+            <div className="bg-night-base rounded-md border border-night-line p-6">
+              <h3 className="font-display text-sm font-bold text-night-ink mb-2">
                 Your authority stays yours
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-night-mute leading-relaxed">
                 PermitIQ prepares and submits filings on your behalf, under
                 your DOT number and your state accounts. We never file as
                 ourselves, and the filed return lives in your dashboard — you
                 can see exactly what was submitted, every time.
               </p>
             </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">
+            <div className="bg-night-base rounded-md border border-night-line p-6">
+              <h3 className="font-display text-sm font-bold text-night-ink mb-2">
                 Government fees pass through at cost. Always.
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-night-mute leading-relaxed">
                 Your PermitIQ subscription pays for <em>us</em>. It does not
                 include government charges, and we never mark them up: the UCR
                 fee, the 2290 tax itself, IRP registration fees, and any IFTA
@@ -498,11 +429,11 @@ export default function NewAuthorityPage() {
                 carries a government fee, you&apos;ll see the amount.
               </p>
             </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">
+            <div className="bg-night-base rounded-md border border-night-line p-6">
+              <h3 className="font-display text-sm font-bold text-night-ink mb-2">
                 Our filing guarantee
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-night-mute leading-relaxed">
                 If a filing we manage is late or incorrect because of our
                 error, we cover the resulting penalties and interest — and we
                 correct the filing free. The tax itself is always yours; what
@@ -510,11 +441,11 @@ export default function NewAuthorityPage() {
                 mess.
               </p>
             </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="text-sm font-semibold text-slate-900 mb-2">
+            <div className="bg-night-base rounded-md border border-night-line p-6">
+              <h3 className="font-display text-sm font-bold text-night-ink mb-2">
                 Built by a carrier, not a software company
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-night-mute leading-relaxed">
                 PermitIQ was founded by Kayse Arré, an owner-operator who got
                 tired of sitting in a truck stop at 11pm trying to figure out
                 whether his IRP was current or his Q3 IFTA got filed on time —
@@ -530,10 +461,10 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* FAQ */}
-      <section className="py-16 bg-white">
+      <section className="py-16 bg-night-base">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
               Frequently Asked Questions
             </h2>
           </div>
@@ -541,25 +472,25 @@ export default function NewAuthorityPage() {
             {faqs.map((faq) => (
               <div
                 key={faq.q}
-                className="border border-slate-200 rounded-lg p-4"
+                className="border border-night-line rounded-md p-4 bg-night-panel"
               >
-                <h3 className="text-sm font-semibold text-slate-900 mb-1">
+                <h3 className="font-display text-sm font-bold text-night-ink mb-1">
                   {faq.q}
                 </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
+                <p className="text-sm text-night-mute leading-relaxed">
                   {faq.a}
                 </p>
               </div>
             ))}
           </div>
-          <div className="mt-8 flex items-start gap-3 bg-slate-50 rounded-xl p-5">
-            <CheckCircle2 className="w-4 h-4 text-violet-500 mt-0.5 flex-shrink-0" />
-            <p className="text-sm text-slate-600">
+          <div className="mt-8 flex items-start gap-3 bg-night-panel border border-night-line rounded-md p-5">
+            <CheckCircle2 className="w-4 h-4 text-brand mt-0.5 flex-shrink-0" />
+            <p className="text-sm text-night-mute">
               Half your stack already filed? No problem — your calendar starts
               from what&apos;s actually still due.{" "}
               <Link
                 href="/register"
-                className="font-medium text-violet-600 hover:text-violet-700"
+                className="font-medium text-brand hover:text-brand-hover"
               >
                 Check what&apos;s left →
               </Link>
@@ -569,30 +500,30 @@ export default function NewAuthorityPage() {
       </section>
 
       {/* Final CTA */}
-      <section className="py-16 bg-violet-600">
+      <section className="py-16 bg-night-panel border-t border-night-line">
         <div className="max-w-3xl mx-auto text-center px-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">
+          <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink mb-3">
             Your first quarter closes faster than you think.
           </h2>
-          <p className="text-sm text-violet-100 mb-6 max-w-lg mx-auto leading-relaxed">
+          <p className="text-sm text-night-mute mb-6 max-w-lg mx-auto leading-relaxed">
             Q4 2026 ends December 31. Your first IFTA return is due January 31.
             The carriers who get fined in their first year aren&apos;t careless
             — they&apos;re busy driving while ten deadlines quietly expire.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-4">
             <Link href="/register">
-              <Button className="bg-white text-violet-700 hover:bg-violet-50 font-medium text-sm h-10 px-6">
+              <Button className="bg-brand hover:bg-brand-hover text-night-base font-semibold text-sm h-10 px-6 rounded-md shadow-none">
                 Start free — enter your DOT number
               </Button>
             </Link>
             <Link href="#checklist">
-              <span className="text-sm text-white/80 hover:text-white font-medium inline-flex items-center gap-1 transition-colors">
+              <span className="text-sm text-night-mute hover:text-night-ink font-medium inline-flex items-center gap-1 transition-colors">
                 Not ready? Get the First-90-Days Checklist{" "}
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </Link>
           </div>
-          <p className="text-xs text-violet-200">
+          <p className="text-xs text-night-mute">
             Free forever for your first truck · No credit card required ·
             Cancel anytime
           </p>
