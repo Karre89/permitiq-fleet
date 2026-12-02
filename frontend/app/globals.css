@@ -7,6 +7,18 @@
     text-wrap: balance;
   }
 
+  /* Operator-grade hazard stripe — the single decorative pattern in the
+     round-four design system, used once above the footer. */
+  .hazard-stripes {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #ff6a00 0,
+      #ff6a00 14px,
+      #0b0f14 14px,
+      #0b0f14 28px
+    );
+  }
+
   /* Blob animation for backgrounds */
   @keyframes blob {
     0% {

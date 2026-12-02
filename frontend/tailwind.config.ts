@@ -9,7 +9,22 @@ const config: Config = {
   ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			sans: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+  			display: ['var(--font-archivo)', 'var(--font-inter)', 'ui-sans-serif', 'sans-serif']
+  		},
   		colors: {
+  			night: {
+  				base: '#0B0F14',
+  				panel: '#11161D',
+  				line: '#232B36',
+  				ink: '#E8ECF1',
+  				mute: '#9AA7B4'
+  			},
+  			brand: {
+  				DEFAULT: '#FF6A00',
+  				hover: '#FF7D1F'
+  			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
