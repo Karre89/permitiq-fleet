@@ -343,6 +343,11 @@ export default function NewAuthorityPage() {
                   <p className="text-xs text-night-mute mb-3">
                     {tier.plan.tagline}.
                   </p>
+                  {tier.plan.price6Plus < tier.plan.price && (
+                    <p className="text-xs text-night-mute mb-3">
+                      6+ trucks: ${tier.plan.price6Plus}/truck/mo.
+                    </p>
+                  )}
                   <p className="text-sm text-night-mute leading-relaxed">
                     {tier.description}
                   </p>
