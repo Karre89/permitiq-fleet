@@ -77,7 +77,9 @@ const PricingPage = () => {
 
               <div className="grid grid-cols-3 gap-3">
                 {plans.map((plan) => {
-                  const monthly = truckCount * plan.price;
+                  const monthly =
+                    truckCount *
+                    (truckCount >= 6 ? plan.price6Plus : plan.price);
                   return (
                     <div key={plan.slug} className="bg-night-base border border-night-line rounded-md p-3 text-center">
                       <p className="text-xs text-night-mute font-medium">{plan.name}</p>
@@ -96,7 +98,8 @@ const PricingPage = () => {
           {plans.map((plan) => {
             const style = planStyles[plan.slug];
             const Icon = style.icon;
-            const monthly = truckCount * plan.price;
+            const monthly =
+              truckCount * (truckCount >= 6 ? plan.price6Plus : plan.price);
 
             return (
               <Card
@@ -143,6 +146,12 @@ const PricingPage = () => {
                     )}
                     <p className="text-xs text-night-mute">
                       Annual billing: ${annualPrice(plan).toLocaleString()}/truck/year — 2 months free
+                      {plan.price6Plus < plan.price && (
+                        <>
+                          {" "}
+                          (${annualPrice(plan, true).toLocaleString()}/truck/year at 6+ trucks)
+                        </>
+                      )}
                     </p>
                   </div>
 
@@ -327,7 +336,8 @@ const PricingPage = () => {
               <p>
                 Your filings are your legal responsibility, and the tax itself
                 is always yours; what we guarantee is our work. If we mess it
-                up, we pay for the mess.
+                up, we pay for the mess. Coverage under this guarantee is
+                capped at the amount paid for that filing.
               </p>
             </CardContent>
           </Card>
@@ -416,7 +426,7 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Then we pay for it. If a filing we manage is late or incorrect because of our error, we cover the resulting penalties and interest and correct the filing free. The underlying tax is always the carrier&apos;s — what we guarantee is our work.
+                  Then we pay for it. If a filing we manage is late or incorrect because of our error, we cover the resulting penalties and interest and correct the filing free. Coverage is capped at the amount paid for that filing. The underlying tax is always the carrier&apos;s — what we guarantee is our work.
                 </p>
               </CardContent>
             </Card>

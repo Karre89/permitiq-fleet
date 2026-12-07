@@ -195,7 +195,7 @@ export default function IFTALateFilingPenalties() {
 
             <h2 className="text-xl font-bold text-slate-900 mt-10 mb-4">Never Miss Another Deadline</h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-4">
-              PermitIQ sends automated reminders before every IFTA deadline, tracks your mileage and fuel by state, and generates filing-ready returns. You get alerts 30 days, 14 days, and 3 days before each due date — so late filing becomes impossible.
+              PermitIQ sends automated reminders before every IFTA deadline, tracks your mileage and fuel by state, and generates filing-ready returns. You get alerts 30 days, 14 days, 7 days, and 1 day before each due date — so late filing becomes impossible.
             </p>
           </div>
 

@@ -42,7 +42,7 @@ export default function TermsOfServicePage() {
       {/* Content */}
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <h1 className="text-3xl font-bold text-slate-900 mb-2">Terms of Service</h1>
-        <p className="text-sm text-slate-400 mb-12">Last updated: February 23, 2026</p>
+        <p className="text-sm text-slate-400 mb-12">Last updated: December 4, 2026</p>
 
         <div className="space-y-10">
           <section>
@@ -114,8 +114,7 @@ export default function TermsOfServicePage() {
                 IN NO EVENT SHALL PERMITIQ FLEET, ITS OFFICERS, DIRECTORS, EMPLOYEES, OR AGENTS
                 BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES,
                 INCLUDING BUT NOT LIMITED TO LOSS OF REVENUE, LOSS OF PROFITS, LOSS OF BUSINESS,
-                LOSS OF DATA, OUT-OF-SERVICE PENALTIES, FINES, OR CITATIONS ARISING FROM OR RELATED
-                TO YOUR USE OF THE SERVICE.
+                OR LOSS OF DATA ARISING FROM OR RELATED TO YOUR USE OF THE SERVICE.
               </li>
               <li>
                 OUR TOTAL AGGREGATE LIABILITY ARISING FROM OR RELATED TO YOUR USE OF THE SERVICE
@@ -127,18 +126,30 @@ export default function TermsOfServicePage() {
                 MISSED ALERTS, FAILED NOTIFICATIONS, INCORRECT DATA EXTRACTIONS, OR CALCULATION
                 ERRORS PROVIDED BY THE SERVICE.
               </li>
+              <li>
+                NOTWITHSTANDING THE FOREGOING, NOTHING IN THIS SECTION LIMITS OUR OBLIGATIONS
+                UNDER THE FILING GUARANTEE IN SECTION 5. IF A FILING WE MANAGE IS LATE OR
+                INCORRECT BECAUSE OF OUR ERROR, WE WILL COVER THE RESULTING PENALTIES AND
+                INTEREST, CAPPED AT THE AMOUNT PAID FOR THAT FILING, AS PROVIDED IN SECTION 5.
+              </li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-lg font-semibold text-slate-900 mb-3">5. Filing Services</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              The Service may offer optional &quot;File For Me&quot; compliance filing services performed by
-              third-party compliance agencies. When you request a filing service, you authorize us
-              to share the relevant filing information with the designated compliance agency. While
-              we work with qualified professionals, we do not guarantee the accuracy or timeliness
-              of third-party filings. You remain ultimately responsible for verifying that all
-              filings have been submitted correctly and on time.
+              PermitIQ offers done-for-you filing services: the filings included in Managed and
+              Full Service plans, and optional File-For-Me single filings. These services are
+              performed by PermitIQ. When you request a filing, we prepare and submit it on your
+              behalf, under your DOT number and your agency accounts, and every submission is
+              visible in your dashboard. Government fees and taxes associated with a filing are
+              set by the government, pass through at cost with no markup, and are always yours to
+              pay. Your filings remain your legal responsibility; what we guarantee is our work.
+              If a filing we manage is late or incorrect because of our error, we will cover the
+              resulting penalties and interest and correct the filing free of charge. Coverage
+              under this guarantee is capped at the amount paid for that filing. You are
+              responsible for providing accurate and complete information for your filings and
+              for reviewing submissions for errors that do not arise from our preparation.
             </p>
           </section>
 
@@ -160,8 +171,10 @@ export default function TermsOfServicePage() {
               Subscription fees are billed in advance on a monthly or annual basis depending on
               your selected plan. All fees are non-refundable except as required by applicable law.
               We reserve the right to change subscription pricing with 30 days advance notice.
-              Free trial periods, if offered, will automatically convert to a paid subscription
-              at the end of the trial period unless cancelled.
+              Free trial periods, if offered, do not require a credit card and do not
+              automatically convert to a paid subscription. When a trial ends, you will be
+              prompted to enter payment information and choose a plan; no charge will be made
+              unless and until you provide a payment method and subscribe.
             </p>
           </section>
 

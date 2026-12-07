@@ -11,6 +11,7 @@ import {
   Phone,
 } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { ChecklistCaptureBox } from "@/components/lead-capture";
 
 /**
  * Homepage — round four, Operator-grade redesign.
@@ -118,6 +119,7 @@ export default function Home() {
                   "State-by-state breakdown",
                 ],
                 link: "Learn more about IFTA",
+                href: "/blog/how-to-file-ifta-2026",
               },
               {
                 icon: FileText,
@@ -129,6 +131,7 @@ export default function Home() {
                   "MCS-150 / BOC-3 updates",
                 ],
                 link: "Learn more about permits",
+                href: "/blog/trucking-permits-licenses-guide",
               },
               {
                 icon: ShieldCheck,
@@ -140,6 +143,7 @@ export default function Home() {
                   "Audit-ready reports",
                 ],
                 link: "Learn more about compliance",
+                href: "/integrations",
               },
             ].map((card, idx) => {
               const Icon = card.icon;
@@ -161,7 +165,7 @@ export default function Home() {
                     ))}
                   </ul>
                   <Link
-                    href="/register"
+                    href={card.href}
                     className="text-sm font-medium text-brand hover:text-brand-hover inline-flex items-center gap-1 transition-colors"
                   >
                     {card.link} <ArrowRight className="w-3 h-3" />
@@ -324,6 +328,16 @@ export default function Home() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Checklist capture — added round six (QA M3): the homepage
+          previously collected no emails. Slim band between the founder
+          section and the pricing teaser; the six-section structure and
+          the round-4 design language are unchanged. */}
+      <section className="py-16 bg-night-base">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ChecklistCaptureBox source="homepage" />
         </div>
       </section>
 
