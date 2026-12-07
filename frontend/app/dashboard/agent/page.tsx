@@ -75,9 +75,16 @@ export default function AgentBoardPage() {
   const [truckPlates, setTruckPlates] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [setupPending, setSetupPending] = useState(false);
+  const [noCompany, setNoCompany] = useState(false);
 
   const fetchData = useCallback(async () => {
-    if (!user?.company_id) return;
+    if (!user?.company_id) {
+      // No company profile yet: resolve loading into a real screen instead
+      // of returning silently and leaving the spinner up forever.
+      setNoCompany(true);
+      setLoading(false);
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from("filing_jobs")
@@ -128,6 +135,35 @@ export default function AgentBoardPage() {
     return (
       <div className="flex items-center justify-center py-24">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (noCompany) {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <Card>
+          <CardHeader className="text-center">
+            <div className="mx-auto p-3 bg-yellow-50 rounded-full w-fit">
+              <Bot className="h-8 w-8 text-yellow-600" />
+            </div>
+            <CardTitle className="mt-2">Set up your company first</CardTitle>
+            <CardDescription>
+              The compliance agent works on your company&apos;s filings, and your
+              account doesn&apos;t have a company profile yet. Add your company
+              details and this board will show every filing the agent is
+              preparing for you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Link
+              href="/dashboard/company"
+              className="text-blue-600 hover:underline text-sm font-medium"
+            >
+              Go to Company Setup →
+            </Link>
+          </CardContent>
+        </Card>
       </div>
     );
   }

@@ -66,11 +66,16 @@ export default function AgentJobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [setupPending, setSetupPending] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [noCompany, setNoCompany] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [confirmationRef, setConfirmationRef] = useState("");
 
   const fetchJob = useCallback(async () => {
-    if (!user?.company_id) return;
+    if (!user?.company_id) {
+      setNoCompany(true);
+      setLoading(false);
+      return;
+    }
     const { data, error } = await supabase
       .from("filing_jobs")
       .select("*")
@@ -150,6 +155,35 @@ export default function AgentJobDetailPage() {
     return (
       <div className="flex items-center justify-center py-24">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (noCompany) {
+    return (
+      <div className="max-w-2xl mx-auto py-12">
+        <Card>
+          <CardHeader className="text-center">
+            <div className="mx-auto p-3 bg-yellow-50 rounded-full w-fit">
+              <Wrench className="h-8 w-8 text-yellow-600" />
+            </div>
+            <CardTitle className="mt-2">Set up your company first</CardTitle>
+            <CardDescription>
+              The compliance agent works on your company&apos;s filings, and your
+              account doesn&apos;t have a company profile yet, so this filing job
+              can&apos;t be shown yet. Add your company details and the agent
+              board will show every filing the agent is preparing for you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Link
+              href="/dashboard/company"
+              className="text-blue-600 hover:underline text-sm font-medium"
+            >
+              Go to Company Setup →
+            </Link>
+          </CardContent>
+        </Card>
       </div>
     );
   }
