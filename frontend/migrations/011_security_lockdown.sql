@@ -33,18 +33,16 @@ $$;
 REVOKE ALL ON FUNCTION public.current_company_id() FROM public;
 GRANT EXECUTE ON FUNCTION public.current_company_id() TO anon, authenticated;
 
--- 2. profiles: replace the recursive/overlapping policies.
-DROP POLICY IF EXISTS "Users can view profiles in their company" ON public.profiles;
-DROP POLICY IF EXISTS "Allow users to view profiles in same
-  company" ON public.profiles;
-DROP POLICY IF EXISTS E'Allow users to view profiles in same\r\n  company' ON public.profiles;
-DROP POLICY IF EXISTS "Allow users to view their own profile" ON public.profiles;
-DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
-DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
-DROP POLICY IF EXISTS "Users can insert their own profile" ON public.profiles;
-DROP POLICY IF EXISTS "profiles_select_own_or_company" ON public.profiles;
-DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
-DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
+-- 2. profiles: replace the recursive/overlapping policies. Drop every
+--    existing profiles policy by catalog lookup (one live policy name
+--    contains a CR/LF, which is awkward to spell as an identifier).
+DO $$
+DECLARE pol record;
+BEGIN
+  FOR pol IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' LOOP
+    EXECUTE format('DROP POLICY %I ON public.profiles', pol.policyname);
+  END LOOP;
+END $$;
 
 CREATE POLICY "profiles_select_own_or_company" ON public.profiles
   FOR SELECT TO authenticated
