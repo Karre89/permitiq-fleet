@@ -8,11 +8,13 @@
  *
  * deadline_type -> filing_type mapping:
  *   ifta -> IFTA, irp -> IRP, 2290 -> FORM_2290, ucr -> UCR,
- *   mcs150 -> MCS_150
+ *   mcs150 -> MCS_150, boc3 -> BOC_3
  *
- * BOC-3 is the exception: generateStandardDeadlines() deliberately
- * skips boc3 (one-time filing), so BOC_3 jobs come from the
- * "missing / onboarding" check in the runner instead of a deadline.
+ * BOC-3 is a one-time filing that every carrier with operating
+ * authority already has on file with FMCSA, so it is NOT in the
+ * standard deadline set (generateStandardDeadlines skips it). A BOC_3
+ * job opens only when a boc3 deadline has been added explicitly for
+ * the company (e.g. a new-authority carrier), with period "initial".
  */
 
 import type { ComplianceDeadline } from "@/lib/supabase";
@@ -33,6 +35,7 @@ const DEADLINE_TYPE_TO_FILING: Record<string, FilingJobType> = {
   "2290": "FORM_2290",
   ucr: "UCR",
   mcs150: "MCS_150",
+  boc3: "BOC_3",
 };
 
 /**
@@ -67,6 +70,8 @@ export function priorIftaPeriod(period: string): string | null {
 /** Period label for a deadline of the given filing type. */
 export function periodForDeadline(filingType: FilingJobType, dueDate: string): string {
   if (filingType === "IFTA") return iftaPeriodForDueDate(dueDate).period;
+  // One-time filing: one job per company, matching the runner's cleanup.
+  if (filingType === "BOC_3") return "initial";
   // Annual and biennial filings are identified by their due year.
   return dueDate.slice(0, 4);
 }
@@ -83,7 +88,7 @@ export function isWithinOpenWindow(filingType: FilingJobType, dueDate: string, n
 
 /**
  * Map a compliance_deadlines row to a job candidate, or null when the
- * deadline is not agent-managed (custom types, drug_test, boc3) or is
+ * deadline is not agent-managed (custom types, drug_test) or is
  * already completed/dismissed.
  */
 export function candidateFromDeadline(

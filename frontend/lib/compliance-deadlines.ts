@@ -255,3 +255,28 @@ export const DEADLINE_TYPE_INFO: Record<string, { label: string; shortLabel: str
   drug_test: { label: "Drug & Alcohol Testing", shortLabel: "D&A" },
   custom: { label: "Custom Deadline", shortLabel: "Custom" },
 };
+
+/**
+ * MCS-150 biennial update due date per 49 CFR 390.19(b): due by the last
+ * day of the month given by the USDOT number's last digit (1 = January
+ * ... 9 = September, 0 = October), in odd-numbered years when the
+ * next-to-last digit is odd and even-numbered years when it is even.
+ * Returns the next such date on or after `now`, or null when the USDOT
+ * number is missing or not numeric.
+ */
+export function mcs150DueDateForUsdot(usdot: string | null | undefined, now: Date = new Date()): Date | null {
+  const digits = (usdot || "").replace(/\D/g, "");
+  if (!digits) return null;
+  const last = Number(digits[digits.length - 1]);
+  const nextToLast = digits.length > 1 ? Number(digits[digits.length - 2]) : 0;
+  const month = last === 0 ? 10 : last; // 1-12 calendar month
+  const parity = nextToLast % 2; // 1 = odd years, 0 = even years
+
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  let year = now.getUTCFullYear();
+  if (year % 2 !== parity) year += 1;
+  // Last day of `month` in `year` (UTC): day 0 of the following month.
+  let due = new Date(Date.UTC(year, month, 0));
+  if (due < today) due = new Date(Date.UTC(year + 2, month, 0));
+  return due;
+}
