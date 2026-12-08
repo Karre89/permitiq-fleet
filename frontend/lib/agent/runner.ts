@@ -3,8 +3,10 @@
  *
  * Called by /api/cron/agent-run with a service-role Supabase client.
  * For every company it:
- *   1. Generates filing jobs from compliance_deadlines (the canonical
- *      obligation source) plus the BOC-3 missing/onboarding check.
+ *   1. Seeds the standard deadline set for any company that has none
+ *      (previously only created when a user opened the Deadlines page),
+ *      then generates filing jobs from compliance_deadlines (the
+ *      canonical obligation source).
  *   2. Promotes jobs drafted on a previous run to awaiting_approval
  *      (or approved, when approval_mode = 'flagged_only' and no flag
  *      is unresolved).
@@ -21,6 +23,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendEmail } from "@/lib/email";
+import { generateStandardDeadlines, mcs150DueDateForUsdot } from "@/lib/compliance-deadlines";
 import { fetchSamsaraIfta } from "@/lib/samsara";
 import type { IftaMileageInput } from "@/lib/ifta";
 import { candidateFromDeadline, parseIftaPeriod, priorIftaPeriod } from "./generate";
@@ -93,6 +96,9 @@ async function generateJobs(
   now: Date,
   summary: AgentRunSummary,
 ): Promise<void> {
+  await ensureStandardDeadlines(db, company);
+  await withdrawAutoOpenedBoc3(db, company);
+
   const { data: deadlines } = await db
     .from("compliance_deadlines")
     .select("*")
@@ -139,48 +145,83 @@ async function generateJobs(
       await updateJob(db, existing.id, { due_date: candidate.dueDate });
     }
   }
+}
 
-  // BOC-3: no deadline template exists (one-time filing, skipped by
-  // generateStandardDeadlines). Open an onboarding job when there is
-  // no BOC_3 job yet and no BOC-3 filing on record.
-  const { data: existingBoc } = await db
+/**
+ * Deadlines were only created when a user first opened the Deadlines
+ * page, so most companies had none and the agent could not see their
+ * IFTA / 2290 / UCR / MCS-150 / IRP obligations. Seed the same
+ * standard set here for any company with no deadlines at all.
+ */
+async function ensureStandardDeadlines(db: Db, company: CompanySnapshot): Promise<void> {
+  const { count, error } = await db
+    .from("compliance_deadlines")
+    .select("id", { count: "exact", head: true })
+    .eq("company_id", company.id);
+  if (error || (count ?? 0) > 0) return;
+
+  const rows = generateStandardDeadlines(company.id);
+  // The template's MCS-150 date is a Dec 31 placeholder; use the real
+  // date derived from the USDOT number when we have one.
+  const mcs150Due = mcs150DueDateForUsdot(company.usdot_number);
+  if (mcs150Due) {
+    const days = Math.ceil((mcs150Due.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    for (const row of rows) {
+      if (row.deadline_type !== "mcs150") continue;
+      row.due_date = mcs150Due.toISOString().split("T")[0];
+      row.status = days <= 0 ? "overdue" : days <= 14 ? "due_soon" : "upcoming";
+    }
+  }
+
+  const { error: insertError } = await db
+    .from("compliance_deadlines")
+    .insert(rows);
+  if (insertError) {
+    console.error(`[agent] failed to seed deadlines for ${company.id}:`, insertError.message);
+    return;
+  }
+  await logEvent(
+    db,
+    company.id,
+    null,
+    "deadlines_seeded",
+    "Agent set up the standard compliance deadlines (IFTA, IRP, Form 2290, UCR, MCS-150) for this company.",
+  );
+}
+
+/**
+ * Earlier versions opened an "initial" BOC-3 job for every company with
+ * no BOC-3 filing recorded in PermitIQ. Carriers with operating
+ * authority already have a BOC-3 on file with FMCSA, so those jobs
+ * asked customers to file something they likely do not need. BOC-3 jobs
+ * now come only from an explicit boc3 deadline (see generate.ts).
+ * Withdraw the auto-opened ones (no deadline link) that no human has
+ * acted on; jobs a human approved, submitted or confirmed are kept.
+ */
+async function withdrawAutoOpenedBoc3(db: Db, company: CompanySnapshot): Promise<void> {
+  const { data: stale } = await db
     .from("filing_jobs")
     .select("id")
     .eq("company_id", company.id)
     .eq("filing_type", "BOC_3")
-    .limit(1);
-  if (!existingBoc || existingBoc.length === 0) {
-    const { data: bocFilings } = await db
-      .from("filings")
-      .select("id")
-      .eq("company_id", company.id)
-      .ilike("filing_type", "%boc%")
-      .limit(1);
-    if (!bocFilings || bocFilings.length === 0) {
-      const due = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-      const { data: job, error } = await db
-        .from("filing_jobs")
-        .insert({
-          company_id: company.id,
-          filing_type: "BOC_3",
-          period: "initial",
-          due_date: dateStr(due),
-          status: "upcoming",
-        })
-        .select("id")
-        .single();
-      if (!error && job) {
-        summary.jobsCreated++;
-        await logEvent(
-          db,
-          company.id,
-          job.id,
-          "job_created",
-          "Agent opened the BOC-3 Process Agent job (initial) — no BOC-3 filing on record.",
-        );
-      }
-    }
+    .eq("period", "initial")
+    .is("deadline_id", null)
+    .in("status", ["upcoming", "data_needed", "drafted", "flagged", "awaiting_approval", "escalated"]);
+  if (!stale || stale.length === 0) return;
+
+  const ids = stale.map((j: { id: string }) => j.id);
+  const { error } = await db.from("filing_jobs").delete().in("id", ids);
+  if (error) {
+    console.error(`[agent] failed to withdraw BOC-3 jobs for ${company.id}:`, error.message);
+    return;
   }
+  await logEvent(
+    db,
+    company.id,
+    null,
+    "job_withdrawn",
+    "Agent withdrew the BOC-3 job it opened automatically: carriers with operating authority already have a BOC-3 on file with FMCSA. Add a BOC-3 deadline if this company needs a new filing.",
+  );
 }
 
 // --- Data gathering ---
