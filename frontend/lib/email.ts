@@ -1,12 +1,25 @@
 /**
- * Email sending via Resend.
+ * Email sending via Resend, behind a delivery switch.
  *
- * Everything degrades gracefully when RESEND_API_KEY is not set: sends
- * are skipped (and logged as pending) so lead capture keeps working
- * before the provider account exists. Once the key is added to the
- * environment, the same code paths send for real — including the
- * lead-sequence cron, which only stamps a step as sent after a real
- * send succeeds.
+ * Two independent conditions decide whether anything reaches a customer:
+ *
+ * 1. RESEND_API_KEY. Without it nothing is sent; callers log the send as
+ *    pending (reason "no_api_key").
+ *
+ * 2. EMAIL_MODE, which applies to automated email (kind "agent" and
+ *    "marketing"). Transactional email (kind "transactional": a reply to
+ *    something the recipient just did, such as requesting the checklist)
+ *    is not affected.
+ *      off     nothing automated is sent              (reason "email_off")
+ *      review  agent email goes to EMAIL_REVIEW_TO instead of the
+ *              customer, marked as a review copy; marketing is held
+ *                                                     (reason "held_for_review")
+ *      live    automated email goes to the real recipient
+ *    Unset or unrecognised means "review" (or "off" when EMAIL_REVIEW_TO
+ *    is not set), so adding the API key alone never emails customers.
+ *
+ * A held or review send returns sent=false, so callers never record it as
+ * delivered to the customer.
  */
 
 import { Resend } from "resend";
@@ -27,7 +40,19 @@ function getClient(): Resend | null {
   return client;
 }
 
+export type EmailKind = "transactional" | "agent" | "marketing";
+export type EmailMode = "off" | "review" | "live";
+
+export function emailMode(): EmailMode {
+  const raw = (process.env.EMAIL_MODE || "").trim().toLowerCase();
+  if (raw === "live") return "live";
+  if (raw === "off") return "off";
+  return process.env.EMAIL_REVIEW_TO ? "review" : "off";
+}
+
 export interface SendEmailOptions {
+  /** Defaults to "transactional". Automated sends must say "agent" or "marketing". */
+  kind?: EmailKind;
   to: string;
   subject: string;
   html: string;
@@ -37,12 +62,60 @@ export interface SendEmailOptions {
 
 export interface SendResult {
   sent: boolean;
-  /** Set when the email was not sent. */
-  reason?: "no_api_key" | "provider_error";
+  /** Set when the email was not sent to the intended recipient. */
+  reason?: "no_api_key" | "provider_error" | "email_off" | "held_for_review";
+  /** True when a review copy went to EMAIL_REVIEW_TO instead. */
+  reviewCopySent?: boolean;
   id?: string;
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"]/g, (c) =>
+    c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;",
+  );
+}
+
 export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
+  const kind = opts.kind ?? "transactional";
+  if (kind !== "transactional") {
+    const mode = emailMode();
+    if (mode === "off") {
+      console.log(`[email] EMAIL_MODE off: ${kind} email to ${opts.to} not sent: "${opts.subject}"`);
+      return { sent: false, reason: "email_off" };
+    }
+    if (mode === "review") {
+      if (kind === "marketing") {
+        console.log(`[email] EMAIL_MODE review: marketing email to ${opts.to} held: "${opts.subject}"`);
+        return { sent: false, reason: "held_for_review" };
+      }
+      const reviewTo = process.env.EMAIL_REVIEW_TO as string;
+      const copy = await deliver({
+        ...opts,
+        to: reviewTo,
+        subject: `[REVIEW] ${opts.subject}`,
+        html:
+          `<div style="border:2px solid #FF6A00;padding:12px;margin-bottom:16px;font-family:sans-serif;font-size:14px">` +
+          `<strong>Review copy. Not sent to the customer.</strong><br>` +
+          `Would have gone to: ${escapeHtml(opts.to)}<br>` +
+          `To let emails like this reach customers, set EMAIL_MODE=live in Vercel.</div>` +
+          opts.html,
+        text:
+          `REVIEW COPY. NOT SENT TO THE CUSTOMER.
+Would have gone to: ${opts.to}
+` +
+          `To let emails like this reach customers, set EMAIL_MODE=live in Vercel.
+
+` +
+          opts.text,
+      });
+      if (!copy.sent) return copy;
+      return { sent: false, reason: "held_for_review", reviewCopySent: true, id: copy.id };
+    }
+  }
+  return deliver(opts);
+}
+
+async function deliver(opts: SendEmailOptions): Promise<SendResult> {
   const resend = getClient();
   if (!resend) {
     console.log(
