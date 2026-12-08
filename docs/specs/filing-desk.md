@@ -129,9 +129,8 @@ Laid out in the order someone files, top to bottom:
    `agent_events` row, and triggers the customer email (section 7).
 7. **History.** The job's `agent_events` feed.
 
-Approval: if the job is still `awaiting_approval`, staff can approve here
-only if open decision D1 allows it; otherwise the page shows "waiting on
-customer approval".
+Approval: per D1, staff never approve. A job still in `awaiting_approval`
+shows "waiting on customer approval" and no filing controls.
 
 ## 6. Per-filing layouts
 
@@ -152,9 +151,11 @@ v1 scope, in order:
 1. **IFTA**: per-jurisdiction rows (miles, taxable gallons, tax due/credit)
    from `draft_payload.return`, plus totals. No pre-filled PDF (each state's
    form differs); the per-state rows are the copy-paste source.
-2. **MCS-150**: company and fleet fields from the data packet. Pre-filled
-   PDF if the current FMCSA form is still accepted for this filing route;
-   confirm before building (see D4).
+2. **MCS-150**: company and fleet fields from the data packet, in the order
+   FMCSA's Motus system asks for them. No PDF: Motus is the filing route
+   (see D4). Portal link: motus.dot.gov. Staff file from PermitIQ's own
+   Motus supporting-company account, so the filing page must show whether
+   this customer has granted PermitIQ access in Motus (section 6.1).
 
 Later, as volume shows up: UCR (fee bracket is already computed), Form 2290,
 IRP, BOC-3. A filing without a layout shows the raw data packet and checklist
@@ -162,6 +163,28 @@ IRP, BOC-3. A filing without a layout shows the raw data packet and checklist
 
 The layout field lists must be checked against the live portal or form by a
 person before shipping. Do not infer field order from memory.
+
+### 6.1 Portal access without customer passwords
+
+PermitIQ must never store customer government-portal passwords. Where a
+portal supports delegated access, use it:
+
+- **FMCSA Motus (MCS-150, and other FMCSA registration updates):** PermitIQ
+  registers once as a *supporting company* in Motus. Each customer's Company
+  Official (owner or employee, signed in with their own Login.gov account)
+  invites PermitIQ to their USDOT record. Staff then file with their own
+  Login.gov accounts under PermitIQ's supporting-company access.
+- Track per customer: `motus_access` = `not_requested` | `requested` |
+  `granted`, with the date. The filing page shows a blocker ("Customer has
+  not granted PermitIQ Motus access") with copyable instructions to send the
+  customer, instead of the fields, until it is `granted`.
+- Onboarding for Managed / Full Service customers should include the Motus
+  invite step. Warn customers that FMCSA does not request "carrier access
+  codes" by email (known phishing pattern).
+
+Other portals (state IFTA/IRP, UCR) need the same check per portal before
+their layouts are built: delegated or agent access if offered, otherwise the
+customer's existing arrangement, never stored passwords.
 
 ## 7. Customer "filed" email
 
@@ -184,7 +207,7 @@ All under `/api/staff/`, all gated by the staff check in section 4.
 |---|---|
 | `GET /api/staff/jobs?tab=` | Queue rows joined with company name, USDOT, tier |
 | `GET /api/staff/jobs/[id]` | Job, company, trucks, events, layout-rendered fields |
-| `POST /api/staff/jobs/[id]` | `{ action: "resolve_flag" \| "approve" \| "mark_filed", ... }` |
+| `POST /api/staff/jobs/[id]` | `{ action: "resolve_flag" \| "mark_filed", ... }` (no approve, per D1) |
 | `GET /api/staff/jobs/[id]/pdf` | Pre-filled form or summary PDF |
 
 Implementation notes:
@@ -215,20 +238,30 @@ portal's final review page. A human checks the screen, handles 2FA and
 payment, and submits. Do not build this until the manual desk has been used
 for real filings and the target portal's terms of use have been checked.
 
-## 11. Open decisions (owner)
+## 11. Decisions
 
-- **D1. Who approves for Managed / Full Service?** Option A: the customer
-  approves in their dashboard, staff files after (current behavior). Option
-  B: staff can approve on the customer's behalf, with the approval logged.
-  Recommendation: A for IFTA (customer confirms their own numbers), B
-  allowed for data-only filings like MCS-150.
-- **D2. Which customers appear on the desk?** Recommendation: Managed, Full
-  Service, and any File-for-Me purchase. Starter-tier jobs stay
+- **D1. Who approves for Managed / Full Service? DECIDED 2026-12-08: the
+  customer approves, for every filing type.** Staff cannot approve on a
+  customer's behalf. The desk shows `awaiting_approval` jobs as "waiting on
+  customer approval" with no approve button; staff file only `approved`
+  jobs. (Section 5.2's approval note resolves to this.)
+- **D2. Which customers appear on the desk? DECIDED 2026-12-08:** Managed,
+  Full Service, and any File-for-Me purchase. Starter-tier jobs stay
   customer-only.
-- **D3. Who are the first staff members?** Needed to seed `staff_members`.
-- **D4. MCS-150 route.** Confirm whether the PDF form is still an accepted
-  filing route or whether it must go through the FMCSA online system, before
-  building the MCS-150 PDF.
+- **D3. Who are the first staff members?** OPEN. Needed to seed
+  `staff_members`: the PermitIQ login emails of the people who will file.
+- **D4. MCS-150 route. RESOLVED 2026-12-08 (research, re-check before
+  build):** file through FMCSA Motus (motus.dot.gov), which opened to all
+  registrants in May 2026 and replaced the FMCSA Portal for registration
+  updates. Filing is free. A current-version paper MCS-150 reportedly
+  remains a slower fallback; expired form versions are rejected. Third
+  parties file through a Motus *supporting company* account that the
+  carrier's Company Official invites (section 6.1). FMCSA has temporarily
+  suspended biennial-update enforcement during the transition; do not rely
+  on that in customer messaging. Sources: FMCSA supporting-company fact
+  sheet and registration guide (fmcsa.dot.gov), FMCSA FAQ on incomplete
+  MCS-150 forms; several 2026 compliance-vendor guides disagree on details,
+  so confirm against motus.dot.gov when building.
 
 ## 12. When to build
 
