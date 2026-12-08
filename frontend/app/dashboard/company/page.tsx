@@ -117,21 +117,27 @@ export default function CompanyPage() {
     try {
       setSaving(true);
 
-      const { data, error } = await supabase
-        .from("companies")
-        .insert([formData])
-        .select()
-        .single();
+      // create_company (migration 011) inserts the company and links the
+      // caller as its admin in one server-side step; with RLS on, browsers
+      // can neither insert companies nor change profiles.company_id.
+      let { data, error } = await supabase.rpc("create_company", { company: formData });
+
+      // Before migration 011 is applied the function does not exist
+      // (PGRST202): fall back to the legacy two-step path.
+      if (error?.code === "PGRST202") {
+        const legacy = await supabase.from("companies").insert([formData]).select().single();
+        data = legacy.data;
+        error = legacy.error;
+        if (!error && user && data) {
+          const link = await supabase
+            .from("profiles")
+            .update({ company_id: data.id })
+            .eq("id", user.id);
+          if (link.error) throw link.error;
+        }
+      }
 
       if (error) throw error;
-
-      // Update user profile with company_id
-      if (user && data) {
-        await supabase
-          .from("profiles")
-          .update({ company_id: data.id })
-          .eq("id", user.id);
-      }
 
       setCompany(data);
       setEditing(false);
