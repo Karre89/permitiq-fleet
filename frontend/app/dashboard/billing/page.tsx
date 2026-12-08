@@ -226,7 +226,7 @@ export default function BillingPage() {
         <CardHeader className="border-b bg-gradient-to-r from-blue-50 to-indigo-50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+              <div className="p-2 bg-night-base rounded-lg">
                 <TierIcon className="h-5 w-5 text-white" />
               </div>
               <div>
@@ -336,7 +336,7 @@ export default function BillingPage() {
                           </Button>
                         ) : (
                           <Button
-                            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600"
+                            className="w-full bg-brand"
                             onClick={() => handleUpgrade(key)}
                           >
                             {isLegacy ? "Switch to" : "Upgrade to"} {info.name}

@@ -97,7 +97,7 @@ export default function NewTruckPage() {
       <Card className="shadow-lg">
         <CardHeader className="border-b bg-slate-50/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+            <div className="p-2 bg-night-base rounded-lg">
               <Truck className="h-5 w-5 text-white" />
             </div>
             <div>

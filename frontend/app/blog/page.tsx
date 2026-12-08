@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Truck, ArrowRight, Calculator, Shield, FileText, AlertTriangle, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
+import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "DOT Compliance Insights | PermitIQ Fleet Blog",
@@ -110,41 +111,7 @@ export default function BlogIndex() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-900 rounded-lg">
-                <Truck className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-lg font-bold text-slate-900 tracking-tight">
-                Permit<span className="text-violet-600">IQ</span>
-              </span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-6">
-              <Link href="/#features" className="text-sm text-slate-600 hover:text-slate-900">
-                Features
-              </Link>
-              <Link href="/blog" className="text-sm text-slate-900 font-medium">
-                Blog
-              </Link>
-              <Link href="/pricing" className="text-sm text-slate-600 hover:text-slate-900">
-                Pricing
-              </Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900 hidden sm:block">
-                Log in
-              </Link>
-              <Link href="/register">
-                <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-4 font-medium">
-                  Try Free
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Hero */}
       <section className="py-12 border-b border-slate-200">
@@ -201,21 +168,21 @@ export default function BlogIndex() {
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-[10px] font-medium text-violet-600 uppercase tracking-wider">
+                      <span className="text-[10px] font-medium text-brand-deep uppercase tracking-wider">
                         {article.category}
                       </span>
                       <span className="text-[10px] text-slate-400">
                         {article.readTime}
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold text-slate-900 mb-2 group-hover:text-violet-600 transition-colors">
+                    <h3 className="text-base font-semibold text-slate-900 mb-2 group-hover:text-brand-deep transition-colors">
                       {article.title}
                     </h3>
                     <p className="text-sm text-slate-500 leading-relaxed">
                       {article.description}
                     </p>
                     <div className="mt-3">
-                      <span className="text-sm font-medium text-violet-600 inline-flex items-center gap-1">
+                      <span className="text-sm font-medium text-brand-deep inline-flex items-center gap-1">
                         Read article <ArrowRight className="w-3 h-3" />
                       </span>
                     </div>
@@ -235,16 +202,16 @@ export default function BlogIndex() {
       </section>
 
       {/* CTA */}
-      <section className="py-12 bg-violet-600">
+      <section className="py-12 bg-night-base">
         <div className="max-w-3xl mx-auto text-center px-4">
           <h2 className="text-2xl font-bold text-white mb-2">
             Ready to automate your compliance?
           </h2>
-          <p className="text-sm text-violet-100 mb-5">
+          <p className="text-sm text-night-mute mb-5">
             Start free. No credit card required. See every deadline in one dashboard.
           </p>
           <Link href="/register">
-            <Button className="bg-white text-violet-700 hover:bg-violet-50 font-medium text-sm h-10 px-6">
+            <Button className="bg-brand text-night-base hover:bg-brand-hover font-semibold text-sm h-10 px-6">
               Start free trial
             </Button>
           </Link>
@@ -252,35 +219,7 @@ export default function BlogIndex() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-900 rounded-lg">
-                <Truck className="h-3 w-3 text-white" />
-              </div>
-              <span className="text-sm font-bold text-slate-900">
-                Permit<span className="text-violet-600">IQ</span>
-              </span>
-            </div>
-            <div className="flex gap-6 text-xs text-slate-400">
-              <Link href="/" className="hover:text-slate-900">Home</Link>
-              <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
-              <Link href="/integrations" className="hover:text-slate-900">Integrations</Link>
-              <Link href="/new-authority" className="hover:text-slate-900">New Authority</Link>
-              <Link href="/blog" className="hover:text-slate-900">Blog</Link>
-              <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-            </div>
-            <p className="text-xs text-slate-400">
-              &copy; 2026 PermitIQ Fleet · Support:{" "}
-              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
-                support@permitiqfleet.com
-              </a>
-            </p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

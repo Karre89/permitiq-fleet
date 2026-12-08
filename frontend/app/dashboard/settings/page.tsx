@@ -172,7 +172,7 @@ export default function SettingsPage() {
           <Card className="shadow-lg">
             <CardHeader className="border-b bg-slate-50/50">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+                <div className="p-2 bg-night-base rounded-lg">
                   <Bell className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -291,7 +291,7 @@ export default function SettingsPage() {
           <Card className="shadow-lg">
             <CardHeader className="border-b bg-slate-50/50">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+                <div className="p-2 bg-night-base rounded-lg">
                   <Shield className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -333,7 +333,7 @@ export default function SettingsPage() {
           <Card className="shadow-lg">
             <CardHeader className="border-b bg-slate-50/50">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+                <div className="p-2 bg-night-base rounded-lg">
                   <SettingsIcon className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -362,7 +362,7 @@ export default function SettingsPage() {
         <Button
           onClick={handleSaveSettings}
           disabled={loading}
-          className="shadow-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+          className="shadow-lg bg-brand hover:bg-brand-hover"
         >
           <Save className="mr-2 h-4 w-4" />
           {loading ? "Saving..." : "Save Changes"}

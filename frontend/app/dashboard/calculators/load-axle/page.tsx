@@ -386,7 +386,7 @@ export default function LoadAxleCalculatorPage() {
                 {result.permitRequired && (
                   <div className="mt-4 pt-4 border-t border-amber-200">
                     <Button
-                      className="w-full h-12 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-base font-semibold"
+                      className="w-full h-12 bg-brand hover:bg-brand-hover text-base font-semibold"
                       onClick={handleFileAll}
                       disabled={filingLoading !== null}
                     >

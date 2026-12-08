@@ -23,7 +23,10 @@ const config: Config = {
   			},
   			brand: {
   				DEFAULT: '#FF6A00',
-  				hover: '#FF7D1F'
+  				hover: '#FF7D1F',
+  				// Darker orange for text and links on light surfaces
+  				// (#FF6A00 on white is ~3:1, below WCAG AA for body text).
+  				deep: '#C2410C'
   			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',

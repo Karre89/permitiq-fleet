@@ -125,7 +125,7 @@ export default function ProfilePage() {
       <Card className="shadow-lg">
         <CardHeader className="border-b bg-slate-50/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+            <div className="p-2 bg-night-base rounded-lg">
               <User className="h-5 w-5 text-white" />
             </div>
             <div>
@@ -140,7 +140,7 @@ export default function ProfilePage() {
           <div className="flex items-center gap-6">
             <Avatar className="h-24 w-24 border-4 border-slate-100 shadow-lg">
               <AvatarImage src="" alt={profileData.firstName} />
-              <AvatarFallback className="text-2xl font-semibold bg-gradient-to-br from-blue-500 to-indigo-500 text-white">
+              <AvatarFallback className="text-2xl font-semibold bg-night-base text-white">
                 {getInitials()}
               </AvatarFallback>
             </Avatar>
@@ -161,7 +161,7 @@ export default function ProfilePage() {
       <Card className="shadow-lg">
         <CardHeader className="border-b bg-slate-50/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+            <div className="p-2 bg-night-base rounded-lg">
               <User className="h-5 w-5 text-white" />
             </div>
             <div>
@@ -243,7 +243,7 @@ export default function ProfilePage() {
       <Card className="shadow-lg">
         <CardHeader className="border-b bg-slate-50/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg">
+            <div className="p-2 bg-night-base rounded-lg">
               <Building className="h-5 w-5 text-white" />
             </div>
             <div>
@@ -285,7 +285,7 @@ export default function ProfilePage() {
         <Button
           onClick={handleSaveProfile}
           disabled={loading}
-          className="shadow-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+          className="shadow-lg bg-brand hover:bg-brand-hover"
         >
           {loading ? (
             <>

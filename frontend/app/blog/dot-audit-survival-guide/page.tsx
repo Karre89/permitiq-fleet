@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Truck, ArrowLeft, Shield, CheckCircle2, AlertTriangle, XCircle, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChecklistCaptureInline } from "@/components/lead-capture";
+import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "DOT Audit Survival Guide: What to Expect and How to Prepare | PermitIQ Fleet",
@@ -19,54 +20,20 @@ export default function DOTAuditSurvivalGuide() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-900 rounded-lg">
-                <Truck className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-lg font-bold text-slate-900 tracking-tight">
-                Permit<span className="text-violet-600">IQ</span>
-              </span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-6">
-              <Link href="/#features" className="text-sm text-slate-600 hover:text-slate-900">
-                Features
-              </Link>
-              <Link href="/blog" className="text-sm text-slate-900 font-medium">
-                Blog
-              </Link>
-              <Link href="/pricing" className="text-sm text-slate-600 hover:text-slate-900">
-                Pricing
-              </Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900 hidden sm:block">
-                Log in
-              </Link>
-              <Link href="/register">
-                <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-4 font-medium">
-                  Try Free
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Article */}
       <article className="py-12">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb */}
-          <Link href="/blog" className="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 mb-8">
+          <Link href="/blog" className="inline-flex items-center gap-1 text-sm text-brand-deep hover:text-orange-800 mb-8">
             <ArrowLeft className="w-3 h-3" />
             Back to Blog
           </Link>
 
           {/* Meta */}
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-xs font-medium text-violet-600 uppercase tracking-wider">DOT Compliance</span>
+            <span className="text-xs font-medium text-brand-deep uppercase tracking-wider">DOT Compliance</span>
             <span className="text-xs text-slate-400">10 min read</span>
             <span className="text-xs text-slate-400">March 3, 2026</span>
           </div>
@@ -205,8 +172,8 @@ export default function DOTAuditSurvivalGuide() {
                 },
               ].map((item, i) => (
                 <div key={i} className="flex gap-3">
-                  <div className="w-8 h-8 bg-violet-100 rounded-full flex items-center justify-center shrink-0">
-                    <span className="text-xs font-bold text-violet-600">{i + 1}</span>
+                  <div className="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+                    <span className="text-xs font-bold text-brand-deep">{i + 1}</span>
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{item.step}</p>
@@ -296,7 +263,7 @@ export default function DOTAuditSurvivalGuide() {
                   detail: "Pull your own driver files, review your own HOS data, and check your own maintenance records on a quarterly basis. The carriers that pass audits easily are the ones who audit themselves regularly.",
                 },
               ].map((item, i) => (
-                <div key={i} className="border-l-2 border-violet-200 pl-4">
+                <div key={i} className="border-l-2 border-orange-200 pl-4">
                   <p className="text-sm font-semibold text-slate-900">{item.tip}</p>
                   <p className="text-xs text-slate-500 mt-1">{item.detail}</p>
                 </div>
@@ -314,7 +281,7 @@ export default function DOTAuditSurvivalGuide() {
           </div>
 
           {/* CTA */}
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-6 text-center mt-10">
+          <div className="bg-orange-50 border border-orange-200 rounded-xl p-6 text-center mt-10">
             <h3 className="text-lg font-bold text-slate-900 mb-2">
               Be audit-ready before the letter arrives
             </h3>
@@ -322,7 +289,7 @@ export default function DOTAuditSurvivalGuide() {
               PermitIQ tracks every deadline and document so you&apos;re never caught off guard. Free to start.
             </p>
             <Link href="/register">
-              <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 px-6 font-medium">
+              <Button className="bg-brand hover:bg-brand-hover text-night-base text-sm h-10 px-6 font-medium">
                 Get Started Free
               </Button>
             </Link>
@@ -331,33 +298,7 @@ export default function DOTAuditSurvivalGuide() {
       </article>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-8 mt-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-900 rounded-lg">
-                <Truck className="h-3 w-3 text-white" />
-              </div>
-              <span className="text-sm font-bold text-slate-900">
-                Permit<span className="text-violet-600">IQ</span>
-              </span>
-            </div>
-            <div className="flex gap-6 text-xs text-slate-400">
-              <Link href="/" className="hover:text-slate-900">Home</Link>
-              <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
-              <Link href="/blog" className="hover:text-slate-900">Blog</Link>
-              <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-            </div>
-            <p className="text-xs text-slate-400">
-              &copy; 2026 PermitIQ Fleet · Support:{" "}
-              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
-                support@permitiqfleet.com
-              </a>
-            </p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

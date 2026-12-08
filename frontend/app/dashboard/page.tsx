@@ -387,7 +387,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-lg bg-night-base flex items-center justify-center">
                     <Building className="h-4 w-4 text-white" />
                   </div>
                   <div>
@@ -420,7 +420,7 @@ export default function DashboardPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className="display-3 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+        <h1 className="display-3 text-slate-900">
           Dashboard
         </h1>
         <p className="body-emphasis text-slate-600 mt-2">
@@ -791,7 +791,7 @@ export default function DashboardPage() {
           <CardContent className="py-4">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg">
+                <div className="h-12 w-12 rounded-2xl bg-night-base flex items-center justify-center shadow-lg">
                   <TrendingUp className="h-6 w-6 text-white" />
                 </div>
                 <div>
@@ -800,7 +800,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 justify-center">
-                <Button asChild className="shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 bg-gradient-to-r from-blue-600 to-indigo-600">
+                <Button asChild className="shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 bg-brand">
                   <Link href="/dashboard/filings/new">
                     <FileText className="mr-2 h-4 w-4" />
                     Add Filing
@@ -828,7 +828,7 @@ export default function DashboardPage() {
       <div className="sm:hidden fixed bottom-6 right-6 z-50 flex flex-col-reverse gap-3 items-end">
         {/* Primary FAB */}
         <Link href="/dashboard/filings/new">
-          <button className="group h-16 w-16 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 hover:scale-110 active:scale-95 flex items-center justify-center">
+          <button className="group h-16 w-16 rounded-full bg-brand shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 hover:scale-110 active:scale-95 flex items-center justify-center">
             <Plus className="h-8 w-8 text-white transition-transform group-hover:rotate-90 duration-300" />
           </button>
         </Link>

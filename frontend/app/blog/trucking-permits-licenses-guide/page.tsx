@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Truck, ArrowLeft, CheckCircle2, AlertTriangle, FileText, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
+import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "Every Permit and License You Need to Start a Trucking Company (2026) | PermitIQ Fleet",
@@ -19,41 +20,17 @@ export default function TruckingPermitsGuide() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-900 rounded-lg">
-                <Truck className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-lg font-bold text-slate-900 tracking-tight">
-                Permit<span className="text-violet-600">IQ</span>
-              </span>
-            </Link>
-            <nav className="hidden md:flex items-center gap-6">
-              <Link href="/#features" className="text-sm text-slate-600 hover:text-slate-900">Features</Link>
-              <Link href="/blog" className="text-sm text-slate-900 font-medium">Blog</Link>
-              <Link href="/pricing" className="text-sm text-slate-600 hover:text-slate-900">Pricing</Link>
-            </nav>
-            <div className="flex items-center gap-3">
-              <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900 hidden sm:block">Log in</Link>
-              <Link href="/register">
-                <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-9 px-4 font-medium">Try Free</Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Article */}
       <article className="py-12">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link href="/blog" className="inline-flex items-center gap-1 text-sm text-violet-600 hover:text-violet-700 mb-8">
+          <Link href="/blog" className="inline-flex items-center gap-1 text-sm text-brand-deep hover:text-orange-800 mb-8">
             <ArrowLeft className="w-3 h-3" /> Back to Blog
           </Link>
 
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-xs font-medium text-violet-600 uppercase tracking-wider">Getting Started</span>
+            <span className="text-xs font-medium text-brand-deep uppercase tracking-wider">Getting Started</span>
             <span className="text-xs text-slate-400">15 min read</span>
             <span className="text-xs text-slate-400">March 3, 2026</span>
           </div>
@@ -68,7 +45,7 @@ export default function TruckingPermitsGuide() {
           {/* Cost Summary */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 mb-10">
             <div className="flex items-center gap-2 mb-4">
-              <DollarSign className="w-5 h-5 text-violet-600" />
+              <DollarSign className="w-5 h-5 text-brand-deep" />
               <h2 className="text-base font-semibold text-slate-900">Estimated Startup Costs (Federal + State)</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -249,8 +226,8 @@ export default function TruckingPermitsGuide() {
                 "Start hauling",
               ].map((item, i) => (
                 <div key={i} className="flex items-start gap-3">
-                  <div className="w-6 h-6 bg-violet-100 rounded-full flex items-center justify-center shrink-0">
-                    <span className="text-[10px] font-bold text-violet-600">{i + 1}</span>
+                  <div className="w-6 h-6 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+                    <span className="text-[10px] font-bold text-brand-deep">{i + 1}</span>
                   </div>
                   <span className="text-sm text-slate-600">{item}</span>
                 </div>
@@ -271,7 +248,7 @@ export default function TruckingPermitsGuide() {
           </div>
 
           {/* CTA */}
-          <div className="bg-violet-50 border border-violet-200 rounded-xl p-6 text-center mt-10">
+          <div className="bg-orange-50 border border-orange-200 rounded-xl p-6 text-center mt-10">
             <h3 className="text-lg font-bold text-slate-900 mb-2">
               Starting a trucking company? Start organized.
             </h3>
@@ -279,7 +256,7 @@ export default function TruckingPermitsGuide() {
               PermitIQ tracks every permit and deadline from Day 1. Free to start.
             </p>
             <Link href="/register">
-              <Button className="bg-violet-600 hover:bg-violet-700 text-white text-sm h-10 px-6 font-medium">
+              <Button className="bg-brand hover:bg-brand-hover text-night-base text-sm h-10 px-6 font-medium">
                 Get Started Free
               </Button>
             </Link>
@@ -288,29 +265,7 @@ export default function TruckingPermitsGuide() {
       </article>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-8 mt-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-900 rounded-lg"><Truck className="h-3 w-3 text-white" /></div>
-              <span className="text-sm font-bold text-slate-900">Permit<span className="text-violet-600">IQ</span></span>
-            </div>
-            <div className="flex gap-6 text-xs text-slate-400">
-              <Link href="/" className="hover:text-slate-900">Home</Link>
-              <Link href="/pricing" className="hover:text-slate-900">Pricing</Link>
-              <Link href="/blog" className="hover:text-slate-900">Blog</Link>
-              <Link href="/terms" className="hover:text-slate-900">Terms</Link>
-              <Link href="/privacy" className="hover:text-slate-900">Privacy</Link>
-            </div>
-            <p className="text-xs text-slate-400">
-              &copy; 2026 PermitIQ Fleet · Support:{" "}
-              <a href="mailto:support@permitiqfleet.com" className="hover:text-slate-900">
-                support@permitiqfleet.com
-              </a>
-            </p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

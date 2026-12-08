@@ -201,7 +201,7 @@ export default function AgentBoardPage() {
     <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="p-2.5 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md">
+        <div className="p-2.5 bg-night-base rounded-xl shadow-md">
           <Bot className="h-6 w-6 text-white" />
         </div>
         <div>

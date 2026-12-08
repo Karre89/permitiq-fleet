@@ -88,7 +88,7 @@ export function OnboardingTour() {
             {/* Header */}
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-night-base flex items-center justify-center">
                   <Sparkles className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -141,7 +141,7 @@ export function OnboardingTour() {
               <Button
                 size="sm"
                 onClick={handleNext}
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                className="bg-brand hover:bg-brand-hover"
               >
                 {currentStep === tourSteps.length - 1 ? (
                   "Get Started"
