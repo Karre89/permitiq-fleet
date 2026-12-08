@@ -86,11 +86,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     checkAuth();
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    // Listen for auth changes. The callback must stay synchronous: awaiting
+    // other supabase calls inside onAuthStateChange can deadlock the client
+    // (documented supabase-js behavior), which leaves pages hanging or
+    // failing after login. Defer the profile load out of the callback.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // INITIAL_SESSION is already handled by checkAuth(); TOKEN_REFRESHED
+      // does not change who is signed in, so skip the extra profile fetch.
+      if (event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") return;
+
       if (session?.user) {
-        await loadUserProfile(session.user.id);
-        setLoading(false);
+        const userId = session.user.id;
+        setTimeout(() => {
+          loadUserProfile(userId).finally(() => setLoading(false));
+        }, 0);
       } else {
         setUser(null);
         setLoading(false);
