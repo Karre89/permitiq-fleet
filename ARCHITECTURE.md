@@ -658,7 +658,7 @@ export default function NewEntitiesPage() {
 - `/docs/STATUS.md` - Project status
 - `/docs/PLANNING.md` - 90-day roadmap
 - `/docs/SETUP.md` - Development setup
-- `/REFACTORING-SUMMARY.md` - Recent changes
+- `docs/archive/REFACTORING-SUMMARY.md` - Earlier refactoring notes (archived)
 
 ### External Links
 - [Next.js Docs](https://nextjs.org/docs)

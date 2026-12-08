@@ -2,11 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { stripe, PLAN_TIER_MAP } from "@/lib/stripe";
 
-// Supabase admin client (uses service role key to bypass RLS)
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
+// Supabase admin client (service role key, bypasses RLS). Created per request,
+// not at module load, so `next build` does not need the secret to collect page data.
+function getAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new Error("Supabase admin credentials are not configured");
+  }
+  return createClient(url, key);
+}
+
+// Throw on a failed write so the handler returns 500 and Stripe retries the
+// event, instead of acknowledging it and silently dropping the update.
+function assertOk(result: { error: { message: string } | null }, what: string) {
+  if (result.error) {
+    throw new Error(`${what} failed: ${result.error.message}`);
+  }
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -29,6 +42,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    const supabase = getAdminClient();
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object;
@@ -41,28 +55,34 @@ export async function POST(req: NextRequest) {
           const priceId = subscription.items.data[0]?.price.id || "";
           const tier = PLAN_TIER_MAP[priceId] || "starter";
 
-          await supabase
-            .from("companies")
-            .update({
-              subscription_tier: tier,
-              subscription_status: "active",
-              stripe_customer_id: session.customer as string,
-            })
-            .eq("id", companyId);
+          assertOk(
+            await supabase
+              .from("companies")
+              .update({
+                subscription_tier: tier,
+                subscription_status: "active",
+                stripe_customer_id: session.customer as string,
+              })
+              .eq("id", companyId),
+            "companies update",
+          );
 
           console.log(`Company ${companyId} subscribed to ${tier}`);
         } else if (companyId && session.metadata?.type === "file_for_me") {
           // One-time File-for-Me payment completed
-          await supabase.from("filing_requests").insert([{
-            company_id: companyId,
-            filing_id: session.metadata.filing_id || null,
-            filing_type: session.metadata.filing_type || "general",
-            expiration_date: session.metadata.expiration_date || null,
-            status: "pending",
-            price_cents: 15000,
-            stripe_payment_intent_id: session.payment_intent as string,
-            notes: `Paid via Stripe. Session: ${session.id}`,
-          }]);
+          assertOk(
+            await supabase.from("filing_requests").insert([{
+              company_id: companyId,
+              filing_id: session.metadata.filing_id || null,
+              filing_type: session.metadata.filing_type || "general",
+              expiration_date: session.metadata.expiration_date || null,
+              status: "pending",
+              price_cents: 15000,
+              stripe_payment_intent_id: session.payment_intent as string,
+              notes: `Paid via Stripe. Session: ${session.id}`,
+            }]),
+            "filing_requests insert",
+          );
           console.log(`File-for-Me payment completed for company ${companyId}`);
         }
         break;
@@ -78,13 +98,16 @@ export async function POST(req: NextRequest) {
             ? "active"
             : subscription.status;
 
-          await supabase
-            .from("companies")
-            .update({
-              subscription_tier: tier,
-              subscription_status: status,
-            })
-            .eq("id", companyId);
+          assertOk(
+            await supabase
+              .from("companies")
+              .update({
+                subscription_tier: tier,
+                subscription_status: status,
+              })
+              .eq("id", companyId),
+            "companies update",
+          );
 
           console.log(`Company ${companyId} subscription updated: ${tier} (${status})`);
         }
@@ -95,13 +118,16 @@ export async function POST(req: NextRequest) {
         const subscription = event.data.object;
         const companyId = subscription.metadata?.company_id;
         if (companyId) {
-          await supabase
-            .from("companies")
-            .update({
-              subscription_tier: "free",
-              subscription_status: "cancelled",
-            })
-            .eq("id", companyId);
+          assertOk(
+            await supabase
+              .from("companies")
+              .update({
+                subscription_tier: "free",
+                subscription_status: "cancelled",
+              })
+              .eq("id", companyId),
+            "companies update",
+          );
 
           console.log(`Company ${companyId} subscription cancelled`);
         }
@@ -120,10 +146,13 @@ export async function POST(req: NextRequest) {
           .single();
 
         if (company) {
-          await supabase
-            .from("companies")
-            .update({ subscription_status: "past_due" })
-            .eq("id", company.id);
+          assertOk(
+            await supabase
+              .from("companies")
+              .update({ subscription_status: "past_due" })
+              .eq("id", company.id),
+            "companies update",
+          );
 
           console.log(`Company ${company.id} payment failed`);
         }

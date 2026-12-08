@@ -36,11 +36,16 @@ export default function ProfilePage() {
 
     try {
       // Load user profile data
+      // profiles stores a single full_name; split it for the form fields
       const { data: profile } = await supabase
-        .from("users")
-        .select("first_name, last_name, phone")
+        .from("profiles")
+        .select("full_name, phone")
         .eq("id", user.id)
         .single();
+      const fullName = (profile?.full_name || "").trim();
+      const spaceAt = fullName.indexOf(" ");
+      const firstName = spaceAt === -1 ? fullName : fullName.slice(0, spaceAt);
+      const lastName = spaceAt === -1 ? "" : fullName.slice(spaceAt + 1).trim();
 
       // Load company data if user has a company
       let companyName = "";
@@ -55,8 +60,8 @@ export default function ProfilePage() {
       }
 
       setProfileData({
-        firstName: profile?.first_name || "",
-        lastName: profile?.last_name || "",
+        firstName,
+        lastName,
         email: user.email || "",
         phone: profile?.phone || "",
         companyName,
@@ -77,10 +82,9 @@ export default function ProfilePage() {
 
     try {
       const { error } = await supabase
-        .from("users")
+        .from("profiles")
         .update({
-          first_name: profileData.firstName,
-          last_name: profileData.lastName,
+          full_name: `${profileData.firstName} ${profileData.lastName}`.trim(),
           phone: profileData.phone,
         })
         .eq("id", user.id);
