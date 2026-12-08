@@ -32,6 +32,7 @@ import {
   Clock,
   CalendarClock,
   X,
+  Menu,
   Users,
   ShieldCheck,
   Bot,
@@ -70,6 +71,12 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const [unreadAlerts, setUnreadAlerts] = useState(0);
   const [trialBannerDismissed, setTrialBannerDismissed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Close the phone menu whenever the route changes.
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
   const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(null);
 
   // Fetch real unread alert count
@@ -132,24 +139,24 @@ export default function DashboardLayout({
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/30">
+      <div className="min-h-screen bg-slate-50">
         {/* Navigation */}
-        <nav className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <nav className="bg-night-base border-b border-night-line sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between h-16">
               <div className="flex items-center gap-8">
                 {/* Logo */}
                 <Link href="/dashboard" className="flex items-center gap-2 group">
-                  <div className="p-2 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md group-hover:shadow-lg transition-all duration-300 group-hover:scale-105">
-                    <Truck className="h-5 w-5 text-white" />
+                  <div className="p-1.5 bg-brand rounded-md">
+                    <Truck className="h-4 w-4 text-night-base" />
                   </div>
-                  <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                    PermitIQ Fleet
+                  <span className="text-lg font-bold text-night-ink tracking-tight font-display">
+                    Permit<span className="text-brand">IQ</span>
                   </span>
                 </Link>
 
                 {/* Navigation Links */}
-                <div className="hidden md:flex items-center gap-1">
+                <div className="hidden lg:flex items-center gap-1">
                   {/* Dashboard & Company */}
                   {topNav.map((item) => {
                     const Icon = item.icon;
@@ -161,8 +168,8 @@ export default function DashboardLayout({
                           className={cn(
                             "gap-2 transition-all duration-200",
                             active
-                              ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                              ? "bg-night-panel text-brand hover:bg-night-panel hover:text-brand"
+                              : "text-night-mute hover:text-night-ink hover:bg-night-panel"
                           )}
                         >
                           <Icon className="h-4 w-4" />
@@ -180,8 +187,8 @@ export default function DashboardLayout({
                         className={cn(
                           "gap-1.5 transition-all duration-200",
                           fleetDropdown.some((i) => isActive(i.href))
-                            ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                            ? "bg-night-panel text-brand hover:bg-night-panel hover:text-brand"
+                            : "text-night-mute hover:text-night-ink hover:bg-night-panel"
                         )}
                       >
                         <Truck className="h-4 w-4" />
@@ -212,8 +219,8 @@ export default function DashboardLayout({
                         className={cn(
                           "gap-1.5 transition-all duration-200",
                           complianceDropdown.some((i) => isActive(i.href))
-                            ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                            ? "bg-night-panel text-brand hover:bg-night-panel hover:text-brand"
+                            : "text-night-mute hover:text-night-ink hover:bg-night-panel"
                         )}
                       >
                         <ShieldCheck className="h-4 w-4" />
@@ -247,8 +254,8 @@ export default function DashboardLayout({
                           className={cn(
                             "gap-2 transition-all duration-200",
                             active
-                              ? "bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                              ? "bg-night-panel text-brand hover:bg-night-panel hover:text-brand"
+                              : "text-night-mute hover:text-night-ink hover:bg-night-panel"
                           )}
                         >
                           <Icon className="h-4 w-4" />
@@ -270,26 +277,36 @@ export default function DashboardLayout({
 
               {/* User Menu */}
               <div className="flex items-center gap-3">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden text-night-mute hover:text-night-ink hover:bg-night-panel"
+                  onClick={() => setMobileNavOpen((o) => !o)}
+                  aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
+                  aria-expanded={mobileNavOpen}
+                >
+                  {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      className="gap-2 hover:bg-slate-100 transition-all duration-200"
+                      className="gap-2 text-night-ink hover:bg-night-panel hover:text-night-ink transition-all duration-200"
                     >
-                      <Avatar className="h-8 w-8 border-2 border-blue-500">
-                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-500 text-white text-sm font-semibold">
+                      <Avatar className="h-8 w-8 border-2 border-brand">
+                        <AvatarFallback className="bg-night-panel text-brand text-sm font-semibold">
                           {getInitials(user?.full_name)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="hidden sm:flex flex-col items-start">
-                        <span className="text-sm font-medium text-slate-900">
+                        <span className="text-sm font-medium text-night-ink">
                           {user?.full_name || "User"}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-night-mute">
                           {user?.role || "Admin"}
                         </span>
                       </div>
-                      <ChevronDown className="h-4 w-4 text-slate-500" />
+                      <ChevronDown className="h-4 w-4 text-night-mute" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
@@ -329,11 +346,41 @@ export default function DashboardLayout({
               </div>
             </div>
           </div>
+          {mobileNavOpen && (
+            <div className="lg:hidden border-t border-night-line bg-night-base">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 grid grid-cols-2 gap-1">
+                {[...topNav, ...fleetDropdown, ...complianceDropdown, ...rightNav].map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "flex items-center gap-2 rounded-md px-3 py-2.5 text-sm",
+                        active
+                          ? "bg-night-panel text-brand"
+                          : "text-night-mute hover:text-night-ink hover:bg-night-panel"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {item.name}
+                      {item.name === "Alerts" && unreadAlerts > 0 && (
+                        <span className="ml-auto rounded-full bg-red-600 px-1.5 text-xs text-white">
+                          {unreadAlerts > 99 ? "99+" : unreadAlerts}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </nav>
 
         {/* Trial Expiration Banner */}
         {showTrialBanner && (
-          <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white">
+          <div className="bg-brand text-night-base">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Clock className="h-4 w-4" />
@@ -349,7 +396,8 @@ export default function DashboardLayout({
                 </Link>
                 <button
                   onClick={() => setTrialBannerDismissed(true)}
-                  className="p-1 hover:bg-white/20 rounded transition-colors"
+                  className="p-1 hover:bg-black/10 rounded transition-colors"
+                  aria-label="Dismiss"
                 >
                   <X className="h-4 w-4" />
                 </button>

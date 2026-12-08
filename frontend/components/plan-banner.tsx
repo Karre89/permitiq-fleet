@@ -44,7 +44,7 @@ export function PlanBanner({ currentPlan = "free" }: PlanBannerProps) {
         <CardContent className="py-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-night-base flex items-center justify-center">
                 <Crown className="h-4 w-4 text-white" />
               </div>
               <div>

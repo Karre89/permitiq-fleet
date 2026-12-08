@@ -273,7 +273,7 @@ export default function FilingsPage() {
         className="flex justify-between items-start"
       >
         <div>
-          <h1 className="display-3 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+          <h1 className="display-3 text-slate-900">
             Filings
           </h1>
           <p className="body-emphasis text-slate-600 mt-2">Track and manage all your compliance filings</p>
@@ -289,7 +289,7 @@ export default function FilingsPage() {
           </motion.div>
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
             <Link href="/dashboard/filings/new">
-              <Button className="shadow-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 glow-blue">
+              <Button className="shadow-lg bg-brand hover:bg-brand-hover">
                 <Plus className="mr-2 h-4 w-4" />
                 Add Filing
               </Button>
@@ -371,7 +371,7 @@ export default function FilingsPage() {
             <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg ${isUrgent ? "bg-gradient-to-br from-orange-500 to-orange-600" : "bg-gradient-to-br from-indigo-500 to-indigo-600"}`}>
+                  <div className={`p-2 rounded-lg ${isUrgent ? "bg-gradient-to-br from-orange-500 to-orange-600" : "bg-night-base"}`}>
                     <Calendar className="h-4 w-4 text-white" />
                   </div>
                   <div>
@@ -437,7 +437,7 @@ export default function FilingsPage() {
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-                  className="inline-flex p-4 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 mb-4 shadow-lg"
+                  className="inline-flex p-4 rounded-2xl bg-night-base mb-4 shadow-lg"
                 >
                   <FileText className="h-12 w-12 text-white" />
                 </motion.div>
@@ -475,7 +475,7 @@ export default function FilingsPage() {
                 >
                   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                     <Link href="/dashboard/filings/new">
-                      <Button className="shadow-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 glow-blue">
+                      <Button className="shadow-lg bg-brand hover:bg-brand-hover">
                         <Plus className="mr-2 h-4 w-4" />
                         Add Your First Filing
                       </Button>
@@ -512,7 +512,7 @@ export default function FilingsPage() {
                   }`}
                 >
                   {/* Hover glow effect */}
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-lg blur opacity-0 group-hover:opacity-10 transition duration-500" />
+                  <div className="absolute -inset-0.5 bg-brand rounded-lg blur opacity-0 group-hover:opacity-10 transition duration-500" />
 
                   <CardContent className="pt-6 relative">
                     <div className="flex items-start justify-between">
@@ -521,7 +521,7 @@ export default function FilingsPage() {
                           <motion.div
                             whileHover={{ rotate: 10, scale: 1.1 }}
                             transition={{ type: "spring", stiffness: 400, damping: 10 }}
-                            className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-lg shadow-md"
+                            className="p-2 bg-night-base rounded-lg shadow-md"
                           >
                             <FileText className="h-5 w-5 text-white" />
                           </motion.div>
@@ -679,7 +679,7 @@ export default function FilingsPage() {
             <Button
               onClick={handleFileForMeConfirm}
               disabled={submittingRequest}
-              className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
+              className="bg-brand hover:bg-brand-hover"
             >
               {submittingRequest ? (
                 <>

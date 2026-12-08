@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Truck } from "lucide-react";
+import { Menu, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -7,6 +7,15 @@ import { Button } from "@/components/ui/button";
  * Used by the homepage, /pricing, /new-authority, and /integrations so all
  * four pages carry the same dark header and footer.
  */
+
+const NAV_LINKS = [
+  { href: "/#features", label: "Features" },
+  { href: "/#how-it-works", label: "How It Works" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/new-authority", label: "New Authority" },
+  { href: "/integrations", label: "Integrations" },
+  { href: "/blog", label: "Blog" },
+];
 
 export function SiteHeader() {
   return (
@@ -22,42 +31,15 @@ export function SiteHeader() {
             </span>
           </Link>
           <nav className="hidden md:flex items-center gap-6">
-            <Link
-              href="/#features"
-              className="text-sm text-night-mute hover:text-night-ink transition-colors"
-            >
-              Features
-            </Link>
-            <Link
-              href="/#how-it-works"
-              className="text-sm text-night-mute hover:text-night-ink transition-colors"
-            >
-              How It Works
-            </Link>
-            <Link
-              href="/pricing"
-              className="text-sm text-night-mute hover:text-night-ink transition-colors"
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/new-authority"
-              className="text-sm text-night-mute hover:text-night-ink transition-colors"
-            >
-              New Authority
-            </Link>
-            <Link
-              href="/integrations"
-              className="text-sm text-night-mute hover:text-night-ink transition-colors"
-            >
-              Integrations
-            </Link>
-            <Link
-              href="/blog"
-              className="text-sm text-night-mute hover:text-night-ink transition-colors"
-            >
-              Blog
-            </Link>
+            {NAV_LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="text-sm text-night-mute hover:text-night-ink transition-colors"
+              >
+                {l.label}
+              </Link>
+            ))}
           </nav>
           <div className="flex items-center gap-3">
             <Link
@@ -71,6 +53,33 @@ export function SiteHeader() {
                 Try Free
               </Button>
             </Link>
+            {/* Phones: a no-JS disclosure menu (this header is a server component). */}
+            <details className="md:hidden relative group">
+              <summary
+                className="list-none [&::-webkit-details-marker]:hidden cursor-pointer p-2 -mr-2 text-night-mute hover:text-night-ink"
+                aria-label="Open menu"
+              >
+                <Menu className="h-5 w-5" />
+              </summary>
+              <div className="absolute right-0 mt-2 w-56 rounded-md border border-night-line bg-night-panel py-2 shadow-xl">
+                {NAV_LINKS.map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className="block px-4 py-2 text-sm text-night-mute hover:text-night-ink hover:bg-night-base"
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+                <div className="my-2 border-t border-night-line" />
+                <Link
+                  href="/login"
+                  className="block px-4 py-2 text-sm text-night-ink hover:bg-night-base"
+                >
+                  Log in
+                </Link>
+              </div>
+            </details>
           </div>
         </div>
       </div>

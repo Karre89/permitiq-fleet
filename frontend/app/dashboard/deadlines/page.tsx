@@ -266,7 +266,7 @@ export default function DeadlinesPage() {
           <Button
             size="sm"
             onClick={() => setShowAddForm(!showAddForm)}
-            className="bg-gradient-to-r from-blue-600 to-indigo-600"
+            className="bg-brand"
           >
             <Plus className="h-4 w-4 mr-1" />
             Add Deadline
@@ -387,7 +387,7 @@ export default function DeadlinesPage() {
               <Button
                 onClick={handleAdd}
                 disabled={actionLoading === "add"}
-                className="bg-gradient-to-r from-blue-600 to-indigo-600"
+                className="bg-brand"
               >
                 {actionLoading === "add" ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-1" />

@@ -243,7 +243,7 @@ export default function IntegrationsPage() {
               <div className="flex gap-3 pt-2">
                 <Button
                   onClick={() => router.push("/dashboard/calculators/ifta")}
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600"
+                  className="bg-brand"
                 >
                   Go to IFTA Calculator
                 </Button>
