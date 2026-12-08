@@ -470,11 +470,32 @@ async function handleIncomplete(
     askNumber,
   });
   const result = await sendEmail({
+    kind: "agent",
     to: company.email,
     subject: template.subject,
     html: template.html,
     text: template.text,
   });
+
+  if (result.reviewCopySent) {
+    // EMAIL_MODE=review: the owner got a review copy; the customer got
+    // nothing. Do not count it as an ask, but stamp last_ask_at so the
+    // owner gets one copy per ask interval instead of one per run.
+    await updateJob(db, job.id, {
+      status: "data_needed",
+      last_ask_at: now.toISOString(),
+    });
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "data_request_held",
+      `Data request held for owner review (not sent to the customer). Missing: ${missing.join("; ")}.`,
+    );
+    summary.emailsPending++;
+    if (job.status === "upcoming") summary.jobsAdvanced++;
+    return;
+  }
 
   if (result.sent) {
     await updateJob(db, job.id, {

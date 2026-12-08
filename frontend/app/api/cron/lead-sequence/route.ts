@@ -64,6 +64,7 @@ export async function GET(req: NextRequest) {
     }
     const template = firstQuarterWarningEmail();
     const send = await sendEmail({
+      kind: "marketing",
       to: lead.email,
       subject: template.subject,
       html: template.html,
@@ -99,6 +100,7 @@ export async function GET(req: NextRequest) {
     }
     const template = doneForYouOfferEmail();
     const send = await sendEmail({
+      kind: "marketing",
       to: lead.email,
       subject: template.subject,
       html: template.html,
