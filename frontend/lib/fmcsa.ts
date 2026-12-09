@@ -198,7 +198,21 @@ export function fmcsaSnapshotIsFresh(
 
 export type FetchCarrierResult =
   | { ok: true; carrier: FmcsaCarrier; raw: unknown }
-  | { ok: false; reason: "not_found" | "http_error" | "timeout" | "network" | "bad_response"; detail?: string };
+  | {
+      ok: false;
+      reason: "not_found" | "bad_key" | "http_error" | "timeout" | "network" | "bad_response";
+      detail?: string;
+    };
+
+/**
+ * FMCSA answers a rejected or missing webKey with HTTP 404 and a string
+ * content such as "Webkey not found" or "Must provide Webkey" (checked
+ * live 2026-12-09). That is NOT "no carrier": treat it as a key problem.
+ */
+export function isWebKeyError(body: unknown): boolean {
+  const content = (body as { content?: unknown } | null)?.content;
+  return typeof content === "string" && /webkey/i.test(content);
+}
 
 /**
  * Fetch one carrier record. Never throws: every failure comes back as
@@ -218,7 +232,23 @@ export async function fetchCarrier(
       `${FMCSA_BASE_URL}/${encodeURIComponent(usdot)}?webKey=${encodeURIComponent(webKey)}`,
       { headers: { Accept: "application/json" }, signal: controller.signal },
     );
-    if (res.status === 404) return { ok: false, reason: "not_found" };
+    if (res.status === 404 || res.status === 401 || res.status === 403) {
+      let errBody: unknown = null;
+      try {
+        errBody = await res.json();
+      } catch {
+        errBody = null;
+      }
+      if (isWebKeyError(errBody) || res.status !== 404) {
+        const content = (errBody as { content?: unknown } | null)?.content;
+        return {
+          ok: false,
+          reason: "bad_key",
+          detail: typeof content === "string" ? content : `HTTP ${res.status}`,
+        };
+      }
+      return { ok: false, reason: "not_found" };
+    }
     if (!res.ok) return { ok: false, reason: "http_error", detail: `HTTP ${res.status}` };
     let body: unknown;
     try {

@@ -113,6 +113,39 @@ describe("loadFmcsaCarriers", () => {
     expect(db.tables.fmcsa_snapshots[0]).toMatchObject({ ok: false, error: "not_found" });
     expect(db.tables.agent_events[0].event_type).toBe("fmcsa_not_found");
   });
+
+  it("a rejected key stores nothing, tells no customer, stops calling FMCSA and reports skipped", async () => {
+    const db = createFakeDb({ fmcsa_snapshots: [], agent_events: [] });
+    const calls: string[] = [];
+    const companies = Array.from({ length: 8 }, (_, i) => ({ ...COMPANY_A, id: `co-${i}`, usdot_number: String(3000000 + i) }));
+    const ctx = await loadFmcsaCarriers(asDb(db), companies, NOW, {
+      webKey: "BAD",
+      fetchCarrierImpl: async (usdot) => {
+        calls.push(usdot);
+        return { ok: false, reason: "bad_key", detail: "Webkey not found" };
+      },
+    });
+    expect(ctx.summary.status).toBe("skipped");
+    expect(ctx.summary.reason).toContain("Webkey not found");
+    expect(db.tables.fmcsa_snapshots).toHaveLength(0);
+    expect(db.tables.agent_events).toHaveLength(0);
+    // Concurrency is 3, so at most the first batch went out before it stopped.
+    expect(calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("retries a not-found record after a day, keeps a good record for 7 days", async () => {
+    const twoDaysAgo = new Date(NOW.getTime() - 2 * 24 * 3600 * 1000).toISOString();
+    const notFound = { ...carrierToRow("co-a", "1234567", null, null, NOW, "not_found"), fetched_at: twoDaysAgo };
+    const good = { ...carrierToRow("co-b", "7654321", parseCarrier(intrastate, "7654321"), intrastate.content, NOW, null), fetched_at: twoDaysAgo };
+    const db = createFakeDb({ fmcsa_snapshots: [notFound, good], agent_events: [] });
+    const calls: string[] = [];
+    const ctx = await loadFmcsaCarriers(asDb(db), [COMPANY_A, COMPANY_B], NOW, {
+      webKey: "K",
+      fetchCarrierImpl: fixtureFetch(calls),
+    });
+    expect(calls).toEqual(["1234567"]);
+    expect(ctx.summary).toMatchObject({ fetched: 1, reused: 1 });
+  });
 });
 
 describe("applyFmcsaJobFlags", () => {
