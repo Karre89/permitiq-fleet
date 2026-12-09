@@ -13,6 +13,12 @@
  *   2. Promotes jobs drafted on a previous run to awaiting_approval
  *      (or approved, when approval_mode = 'flagged_only' and no flag
  *      is unresolved).
+ *   0. Reads each company's FMCSA carrier record (at most once per 7
+ *      days, stored in fmcsa_snapshots; fmcsa-step.ts). It corrects the
+ *      MCS-150 deadline from FMCSA's last filing date, feeds the UCR
+ *      fleet size, removes data asks FMCSA already answered, and flags
+ *      inactive authority or intrastate-only carriers for UCR. Skipped
+ *      safely without FMCSA_API_KEY or migration 015.
  *   3. Advances upcoming / data_needed / escalated jobs: gathers the
  *      data that exists (ifta_mileage — attempting a live Samsara sync
  *      first when connected — documents, trucks, company profile),
@@ -39,6 +45,9 @@ import {
   type DateCorrection,
   type RegistrationDoc,
 } from "./rules";
+import type { FmcsaCarrier } from "@/lib/fmcsa";
+import { keepFmcsaFlags, mcs150FromFmcsa, mergeFlags } from "./fmcsa-rules";
+import { applyFmcsaJobFlags, loadFmcsaCarriers, type FmcsaDeps, type FmcsaRunSummary } from "./fmcsa-step";
 import {
   assessData,
   buildDraft,
@@ -68,6 +77,8 @@ export interface AgentRunSummary {
   /** Drafts saved to the outbox for staff approval (EMAIL_MODE=approve). */
   draftsQueued: number;
   escalated: number;
+  /** FMCSA step: skipped (with reason) or counts of fetched / reused records. */
+  fmcsa?: FmcsaRunSummary;
   errors: string[];
   timestamp: string;
 }
@@ -108,12 +119,13 @@ async function updateJob(db: Db, jobId: string, patch: Record<string, unknown>):
 async function generateJobs(
   db: Db,
   company: CompanySnapshot,
+  carrier: FmcsaCarrier | undefined,
   now: Date,
   summary: AgentRunSummary,
 ): Promise<void> {
   await ensureStandardDeadlines(db, company);
   await withdrawAutoOpenedBoc3(db, company);
-  await correctDeadlineDates(db, company, now);
+  await correctDeadlineDates(db, company, carrier, now);
   await reconcileLinkedJobs(db, company, now);
   await refreshStaleUcrDrafts(db, company, now);
 
@@ -264,7 +276,12 @@ const ACTIVE_DEADLINE_STATUSES = ["upcoming", "due_soon", "overdue"];
  * Companies seeded before the USDOT-based MCS-150 date existed kept a
  * Dec 31 placeholder; this fixes them on the next run.
  */
-async function correctDeadlineDates(db: Db, company: CompanySnapshot, now: Date): Promise<void> {
+async function correctDeadlineDates(
+  db: Db,
+  company: CompanySnapshot,
+  carrier: FmcsaCarrier | undefined,
+  now: Date,
+): Promise<void> {
   const { data: rows } = await db
     .from("compliance_deadlines")
     .select("id, deadline_type, due_date, status")
@@ -290,17 +307,35 @@ async function correctDeadlineDates(db: Db, company: CompanySnapshot, now: Date)
       }
       fix = irpCorrection(registrationDocs, row.due_date, now);
     }
-    if (!fix) continue;
-
-    const { error } = await db
-      .from("compliance_deadlines")
-      .update({ due_date: fix.dueDate, status: deadlineStatusFor(fix.dueDate, now) })
-      .eq("id", row.id);
-    if (error) {
-      console.error(`[agent] failed to correct deadline ${row.id}:`, error.message);
-      continue;
+    let dueDate = row.due_date;
+    if (fix) {
+      const { error } = await db
+        .from("compliance_deadlines")
+        .update({ due_date: fix.dueDate, status: deadlineStatusFor(fix.dueDate, now) })
+        .eq("id", row.id);
+      if (error) {
+        console.error(`[agent] failed to correct deadline ${row.id}:`, error.message);
+        continue;
+      }
+      await logEvent(db, company.id, null, "deadline_corrected", fix.reason);
+      dueDate = fix.dueDate;
     }
-    await logEvent(db, company.id, null, "deadline_corrected", fix.reason);
+
+    // FMCSA's record of the last MCS-150 wins over the USDOT-digit
+    // estimate: it shows a carrier that is already past due.
+    if (row.deadline_type === "mcs150" && carrier) {
+      const fm = mcs150FromFmcsa(company.usdot_number, carrier, dueDate, now);
+      if (!fm) continue;
+      const { error } = await db
+        .from("compliance_deadlines")
+        .update({ due_date: fm.dueDate, status: fm.status })
+        .eq("id", row.id);
+      if (error) {
+        console.error(`[agent] failed to apply FMCSA MCS-150 date to ${row.id}:`, error.message);
+        continue;
+      }
+      await logEvent(db, company.id, null, "deadline_corrected", fm.reason);
+    }
   }
 }
 
@@ -765,6 +800,7 @@ async function advanceCompanyJobs(
   db: Db,
   company: CompanySnapshot,
   approvalMode: "all" | "flagged_only",
+  carrier: FmcsaCarrier | undefined,
   now: Date,
   summary: AgentRunSummary,
 ): Promise<void> {
@@ -815,6 +851,7 @@ async function advanceCompanyJobs(
     }
 
     const { data, samsaraSynced } = await gatherJobData(db, company, job);
+    data.fmcsa = carrier ?? null;
     if (samsaraSynced) {
       await logEvent(
         db,
@@ -833,8 +870,11 @@ async function advanceCompanyJobs(
 
     const quarterYear =
       job.filing_type === "IFTA" ? parseIftaPeriod(job.period) : null;
-    const { payload, flags } = buildDraft(job.filing_type, job.period, quarterYear, data, now);
-    const newStatus = flags.length > 0 ? "flagged" : "drafted";
+    const draft = buildDraft(job.filing_type, job.period, quarterYear, data, now);
+    const payload = draft.payload;
+    // FMCSA flags already on the job survive the redraft (resolved or not).
+    const { flags } = mergeFlags(keepFmcsaFlags(job.flags), draft.flags);
+    const newStatus = unresolvedFlags({ flags }).length > 0 ? "flagged" : "drafted";
     await updateJob(db, job.id, {
       status: newStatus,
       draft_payload: payload,
@@ -865,7 +905,11 @@ async function advanceCompanyJobs(
 
 // --- Entry point ---
 
-export async function runAgent(db: Db, now: Date = new Date()): Promise<AgentRunSummary> {
+export async function runAgent(
+  db: Db,
+  now: Date = new Date(),
+  fmcsaDeps: FmcsaDeps = {},
+): Promise<AgentRunSummary> {
   const summary: AgentRunSummary = {
     success: true,
     companiesProcessed: 0,
@@ -902,6 +946,27 @@ export async function runAgent(db: Db, now: Date = new Date()): Promise<AgentRun
     return summary;
   }
 
+  // FMCSA records for every company, before the per-company work. Never
+  // throws; skipped (and reported) without a key or migration 015.
+  let fmcsa: Awaited<ReturnType<typeof loadFmcsaCarriers>>;
+  try {
+    fmcsa = await loadFmcsaCarriers(db, (companies ?? []) as CompanySnapshot[], now, fmcsaDeps);
+  } catch (err) {
+    console.error("[agent] FMCSA step failed:", err);
+    fmcsa = {
+      carriers: new Map(),
+      summary: {
+        status: "skipped",
+        reason: `FMCSA step failed: ${err instanceof Error ? err.message : "unknown error"}`,
+        fetched: 0,
+        reused: 0,
+        notFound: 0,
+        failed: 0,
+      },
+    };
+  }
+  summary.fmcsa = fmcsa.summary;
+
   for (const company of (companies ?? []) as CompanySnapshot[]) {
     summary.companiesProcessed++;
     try {
@@ -912,8 +977,10 @@ export async function runAgent(db: Db, now: Date = new Date()): Promise<AgentRun
         .maybeSingle();
       const approvalMode = settings?.approval_mode === "flagged_only" ? "flagged_only" : "all";
 
-      await generateJobs(db, company, now, summary);
-      await advanceCompanyJobs(db, company, approvalMode, now, summary);
+      const carrier = fmcsa.carriers.get(company.id);
+      await generateJobs(db, company, carrier, now, summary);
+      await advanceCompanyJobs(db, company, approvalMode, carrier, now, summary);
+      await applyFmcsaJobFlags(db, company, carrier, now);
     } catch (err) {
       console.error(`[agent] company ${company.id} failed:`, err);
       summary.errors.push(

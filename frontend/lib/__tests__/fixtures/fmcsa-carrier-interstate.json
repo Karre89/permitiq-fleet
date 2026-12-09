@@ -1,0 +1,28 @@
+{
+  "_note": "Constructed fixture in the QCMobile /carriers/{dotNumber} shape. Field names follow the existing lookup route and published QCMobile names; confirm against a live response.",
+  "content": {
+    "_links": {},
+    "carrier": {
+      "allowedToOperate": "Y",
+      "bipdInsuranceOnFile": "750",
+      "brokerAuthorityStatus": "N",
+      "carrierOperation": { "carrierOperationCode": "A", "carrierOperationDesc": "Interstate" },
+      "commonAuthorityStatus": "A",
+      "contractAuthorityStatus": "N",
+      "dbaName": "FAST LANE",
+      "dotNumber": 1234567,
+      "legalName": "FAST LANE TRUCKING LLC",
+      "mcs150FormDate": "2025-07-15",
+      "mcs150MileageYear": 2024,
+      "mcs150Outdated": "N",
+      "phyCity": "KENT",
+      "phyState": "WA",
+      "phyStreet": "100 MAIN ST",
+      "phyZipcode": "98030",
+      "statusCode": "A",
+      "totalDrivers": 4,
+      "totalPowerUnits": 5
+    }
+  },
+  "retrievalDate": "2026-12-09T08:00:00.000+0000"
+}
