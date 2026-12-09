@@ -122,7 +122,7 @@ const SECTIONS: ChecklistSection[] = [
 ];
 
 const CLOSING =
-  "Doing this by hand means ten logins, ten passwords, and a shoebox. PermitIQ turns your DOT number into one deadline calendar — every item on this page, dated for your grant, with alerts before anything expires. On Managed and Full Service, we file for you. Your first truck is free forever. No credit card. permitiqfleet.com";
+  "Doing this by hand means ten logins, ten passwords, and a shoebox. PermitIQ turns your DOT number into one deadline calendar — every item on this page, dated for your grant, with alerts before anything expires. On Managed and Full Service, we file for you. Deadline tracking is free for your whole fleet. No credit card. permitiqfleet.com";
 
 const DISCLAIMER =
   "This checklist is general information for new motor carriers, not legal advice. Requirements vary by state and operation type; verify your base-state rules when you file.";
@@ -174,7 +174,7 @@ export function generateChecklistPDF(): Buffer {
     6,
   );
   paragraph(
-    "From PermitIQ Fleet — built by an owner-operator. Free forever for your first truck at permitiqfleet.com.",
+    "From PermitIQ Fleet — built by an owner-operator. Free deadline tracking at permitiqfleet.com.",
     9,
     "normal",
     10,

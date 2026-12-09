@@ -5,7 +5,14 @@
  * approved 2026-12-01. Email 1 delivers the checklist PDF (attached by
  * the caller). Email 2 sends ~Day 3–4, Email 3 ~Day 7–8, both driven by
  * /api/cron/lead-sequence.
+ *
+ * Prices in Email 3 come from lib/plans.ts (pricing v2, 2026-12-09).
  */
+
+import { getPlan, newAuthorityPackage, priceSummary, usd } from "./plans";
+
+const managed = getPlan("managed");
+const fullService = getPlan("full_service");
 
 export interface EmailTemplate {
   subject: string;
@@ -51,7 +58,7 @@ Two items on it surprise almost every new carrier:
 
 2. Your first IFTA quarter may already be running. The quarter you were granted in counts. When it closes, the return is due the last day of the following month — whether you hauled one load or one hundred.
 
-If you'd rather not track ten deadlines across ten government websites while you're trying to book loads, that's the entire reason PermitIQ exists. Enter your DOT number and we build this calendar for your fleet automatically — first truck free, no credit card.
+If you'd rather not track ten deadlines across ten government websites while you're trying to book loads, that's the entire reason PermitIQ exists. Enter your DOT number and we build this calendar for your fleet automatically. Deadline tracking is free for your whole fleet, no credit card.
 
 Build my deadline calendar: ${base}/register
 
@@ -65,7 +72,7 @@ P.S. Granted in the last few weeks? Hit reply and tell me your grant date. I'll 
     ${p("Two items on it surprise almost every new carrier:")}
     ${p("<strong>1. Your first Form 2290 probably isn't due in August.</strong> It's due the last day of the month <em>after</em> your truck first hits the road. The August 31 date applies to trucks that were already running on July 1.")}
     ${p("<strong>2. Your first IFTA quarter may already be running.</strong> The quarter you were granted in counts. When it closes, the return is due the last day of the following month — whether you hauled one load or one hundred.")}
-    ${p("If you'd rather not track ten deadlines across ten government websites while you're trying to book loads, that's the entire reason PermitIQ exists. Enter your DOT number and we build this calendar for your fleet automatically — first truck free, no credit card.")}
+    ${p("If you'd rather not track ten deadlines across ten government websites while you're trying to book loads, that's the entire reason PermitIQ exists. Enter your DOT number and we build this calendar for your fleet automatically. Deadline tracking is free for your whole fleet, no credit card.")}
     ${button("Build my deadline calendar →", `${base}/register`)}
     ${p("— Kayse Arré<br/>Founder, PermitIQ Fleet (and an owner-operator who's missed a deadline himself)")}
     ${p("<strong>P.S.</strong> Granted in the last few weeks? Hit reply and tell me your grant date. I'll tell you which item on the checklist is due first for you.")}
@@ -91,7 +98,7 @@ The catch: those numbers have to exist per state, from day one. Carriers who rec
 
 Two ways to get ahead of it:
 1. Try the free IFTA calculator on our homepage — plug in a quarter's numbers and see what you'd owe (or get back).
-2. Start a free PermitIQ account — connect your ELD (or upload a CSV) and we assemble the return from your real miles automatically. First truck free, no credit card.
+2. Start a free PermitIQ account — connect your ELD (or upload a CSV) and we assemble the return from your real miles automatically. Deadline tracking is free, no credit card.
 
 Free calculator: ${base}/#calculator
 Start free: ${base}/register
@@ -110,7 +117,7 @@ Founder, PermitIQ Fleet`;
       <li>Your fleet MPG (total miles ÷ total gallons)</li>
     </ul>
     ${p("The catch: those numbers have to exist <em>per state</em>, from day one. Carriers who reconstruct them from memory at filing time lose fuel-tax credits they actually earned — and late returns accrue state penalties and interest.")}
-    ${p("<strong>Two ways to get ahead of it:</strong> try the free IFTA calculator on our homepage, or start a free PermitIQ account and we'll assemble the return from your ELD or CSV automatically. First truck free, no credit card.")}
+    ${p("<strong>Two ways to get ahead of it:</strong> try the free IFTA calculator on our homepage, or start a free PermitIQ account and we'll assemble the return from your ELD or CSV automatically. Deadline tracking is free, no credit card.")}
     ${button("Try the free IFTA calculator →", `${base}/#calculator`)}
     ${p(`Or <a href="${base}/register" style="color:#7c3aed;font-weight:600;">start free and track this quarter automatically →</a>`)}
     ${p("— Kayse Arré<br/>Founder, PermitIQ Fleet")}
@@ -127,19 +134,19 @@ export function doneForYouOfferEmail(): EmailTemplate {
 You have three real options:
 
 1. Do it yourself, on your Saturdays, across ten government websites.
-2. Hire a traditional compliance agent — typically $110–$150 per truck, per month.
+2. Hire a traditional compliance agent.
 3. Hand it to PermitIQ, built by an owner-operator who's missed these deadlines himself:
 
-- Starter — $15/truck/mo: we track every deadline, you file. IFTA calculator, alerts at 30/14/7/1 days, document storage.
-- Managed — $79/truck/mo: we file your IFTA, IRP, UCR, and 2290 for you — no per-filing fees.
-- Full Service — $119/truck/mo: everything in Managed, plus a dedicated compliance manager, BOC-3 management, drug & alcohol program tracking, and audit defense & prep.
-- New Authority Package — $449 one-time: authority setup handled for you, including your first 90 days of Managed filings. Most new carriers start here, then continue on Managed.
+- Free, ${usd(0)}: we track every deadline for your whole fleet, you file. IFTA calculator, alerts at 30/14/7/1 days, document storage.
+- Managed, ${priceSummary(managed)}: we file your IFTA, IRP, UCR, Form 2290, and MCS-150 for you, with no per-filing fees.
+- Full Service, ${priceSummary(fullService)}: everything in Managed, plus BOC-3 filing, driver qualification file and drug & alcohol program tracking, and audit prep.
+- ${newAuthorityPackage.name}, ${usd(newAuthorityPackage.price)} one-time: authority setup handled for you, including your first 90 days of Managed filings.
 
 Two things we put in writing that agents usually don't:
 - Government fees always pass through at cost, never marked up — you'll see the amount before anything is filed.
 - Our filing guarantee: if a filing we manage is late or incorrect because of our error, we cover the penalties and interest and correct it free.
 
-Your first truck is free forever on every plan. No credit card, no contract.
+Deadline tracking is free for your whole fleet. No credit card, no contract.
 
 Start free: ${base}/register
 
@@ -151,18 +158,18 @@ Founder, PermitIQ Fleet`;
     ${p("<strong>You have three real options:</strong>")}
     <ol style="margin:0 0 16px;padding-left:20px;">
       <li>Do it yourself, on your Saturdays, across ten government websites.</li>
-      <li>Hire a traditional compliance agent — typically $110–$150 per truck, per month.</li>
+      <li>Hire a traditional compliance agent.</li>
       <li>Hand it to PermitIQ, built by an owner-operator who's missed these deadlines himself.</li>
     </ol>
     <ul style="margin:0 0 16px;padding-left:20px;">
-      <li><strong>Starter — $15/truck/mo:</strong> we track every deadline, you file. IFTA calculator, alerts at 30/14/7/1 days, document storage.</li>
-      <li><strong>Managed — $79/truck/mo:</strong> we file your IFTA, IRP, UCR, and 2290 for you — no per-filing fees.</li>
-      <li><strong>Full Service — $119/truck/mo:</strong> everything in Managed, plus a dedicated compliance manager, BOC-3 management, drug &amp; alcohol program tracking, and audit defense &amp; prep.</li>
-      <li><strong>New Authority Package — $449 one-time:</strong> authority setup handled for you, including your first 90 days of Managed filings. Most new carriers start here, then continue on Managed.</li>
+      <li><strong>Free, ${usd(0)}:</strong> we track every deadline for your whole fleet, you file. IFTA calculator, alerts at 30/14/7/1 days, document storage.</li>
+      <li><strong>Managed, ${priceSummary(managed)}:</strong> we file your IFTA, IRP, UCR, Form 2290, and MCS-150 for you, with no per-filing fees.</li>
+      <li><strong>Full Service, ${priceSummary(fullService)}:</strong> everything in Managed, plus BOC-3 filing, driver qualification file and drug &amp; alcohol program tracking, and audit prep.</li>
+      <li><strong>${newAuthorityPackage.name}, ${usd(newAuthorityPackage.price)} one-time:</strong> authority setup handled for you, including your first 90 days of Managed filings.</li>
     </ul>
     ${p("<strong>Two things we put in writing that agents usually don't:</strong> government fees always pass through at cost, never marked up — and our filing guarantee: if a filing we manage is late or incorrect because of our error, we cover the penalties and interest and correct it free.")}
-    ${p("Your first truck is free forever on every plan. No credit card, no contract.")}
-    ${button("Start free — first truck free →", `${base}/register`)}
+    ${p("Deadline tracking is free for your whole fleet. No credit card, no contract.")}
+    ${button("Start free →", `${base}/register`)}
     ${p("— Kayse Arré<br/>Founder, PermitIQ Fleet")}
   `);
 

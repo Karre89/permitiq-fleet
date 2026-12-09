@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { plans } from "@/lib/plans";
+import { plans, fileForMePrice, usd } from "@/lib/plans";
 import {
   FileText,
   CheckCircle2,
@@ -52,7 +52,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row items-start gap-3 mb-6">
               <Link href="/register">
                 <Button className="bg-brand hover:bg-brand-hover text-night-base font-semibold h-11 px-6 text-sm rounded-md shadow-none">
-                  Start your free trial
+                  Start free
                 </Button>
               </Link>
               <Link href="/pricing">
@@ -62,7 +62,7 @@ export default function Home() {
               </Link>
             </div>
             <p className="text-xs text-night-ink/60">
-              Free forever for your first truck. No credit card required. Paid plans start with a 14-day free trial.
+              Deadline tracking is free for your whole fleet. No credit card required. Paid plans start with a 14-day free trial.
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export default function Home() {
               { value: "7+", label: "Filing types covered" },
               { value: "48", label: "States supported" },
               { value: "30/14/7/1", label: "Deadline alerts, days before due" },
-              { value: "$0", label: "To start — first truck free forever" },
+              { value: "$0", label: "Deadline tracking for your whole fleet" },
             ].map((stat, idx) => (
               <div key={idx} className="text-center">
                 <div className="font-display text-3xl font-extrabold text-night-ink">
@@ -213,7 +213,7 @@ export default function Home() {
                 step: "4",
                 title: "File or Let Us File",
                 description:
-                  "Use our calculators to file yourself, or tap 'File For Me' and we handle the filing for a $99 service fee. Government fees, where a filing has one, are passed through at cost.",
+                  `Use our calculators to file yourself, or tap 'File For Me' and we handle the filing for a ${usd(fileForMePrice)} service fee. Government fees, where a filing has one, are passed through at cost.`,
               },
             ].map((item, idx) => (
               <div key={idx} className="text-center md:text-left">
@@ -352,7 +352,7 @@ export default function Home() {
               Start free. Scale when you&apos;re ready.
             </h2>
             <p className="text-sm text-night-mute mt-3">
-              Free forever for your first truck. Upgrade as your fleet grows.
+              Deadline tracking is free for your whole fleet. Upgrade when you want us to file.
             </p>
           </div>
 
@@ -373,12 +373,17 @@ export default function Home() {
                   {plan.name}
                 </h3>
                 <p className="text-xs text-night-mute mb-4">{plan.tagline}</p>
-                <div className="flex items-baseline gap-0.5 mb-6">
+                <div className="flex items-baseline gap-0.5 mb-1">
                   <span className="font-display text-4xl font-extrabold text-night-ink">
-                    ${plan.price}
+                    {usd(plan.basePrice)}
                   </span>
-                  <span className="text-sm text-night-mute">/truck/mo</span>
+                  <span className="text-sm text-night-mute">/mo</span>
                 </div>
+                <p className="text-xs text-night-mute mb-6">
+                  {plan.basePrice === 0
+                    ? "Any number of trucks"
+                    : `Up to ${plan.includedTrucks} trucks, then ${usd(plan.extraTruckPrice)}/mo per truck`}
+                </p>
                 <Link href="/register" className="block">
                   <Button
                     className={`w-full text-sm h-9 font-semibold rounded-md shadow-none ${
@@ -387,7 +392,7 @@ export default function Home() {
                         : "bg-transparent border border-night-line text-night-ink hover:border-brand hover:text-brand"
                     }`}
                   >
-                    Start free trial
+                    {plan.basePrice === 0 ? "Start free" : "Start free trial"}
                   </Button>
                 </Link>
               </div>
@@ -395,8 +400,8 @@ export default function Home() {
           </div>
 
           <p className="text-center text-xs text-night-mute mt-8">
-            All plans include a 14-day free trial. No credit card required.
-            Cancel anytime.{" "}
+            The Free plan needs no credit card. Managed and Full Service
+            start with a 14-day free trial. Cancel anytime.{" "}
             <Link
               href="/pricing"
               className="font-medium text-brand hover:text-brand-hover inline-flex items-center gap-1"
@@ -422,7 +427,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/register">
               <Button className="bg-brand hover:bg-brand-hover text-night-base font-semibold text-sm h-10 px-6 rounded-md shadow-none">
-                Start free trial
+                Start free
               </Button>
             </Link>
             <Link href="/pricing">

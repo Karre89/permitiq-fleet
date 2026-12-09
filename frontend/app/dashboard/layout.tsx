@@ -110,15 +110,10 @@ export default function DashboardLayout({
     fetchSubscription();
   }, [user?.company_id]);
 
-  // Calculate trial days remaining
-  const trialDaysRemaining = user?.created_at
-    ? Math.max(0, 14 - Math.floor((Date.now() - new Date(user.created_at).getTime()) / (1000 * 60 * 60 * 24)))
-    : null;
-
-  const showTrialBanner = !trialBannerDismissed
-    && trialDaysRemaining !== null
-    && trialDaysRemaining <= 7
-    && subscriptionStatus !== "active";
+  // The Free plan has no time limit (pricing v2), so there is no account-age
+  // trial countdown. Paid-plan trials run in Stripe. The banner only shows
+  // when a paid subscription's payment has failed.
+  const showTrialBanner = !trialBannerDismissed && subscriptionStatus === "past_due";
 
   const getInitials = (name: string | undefined) => {
     if (!name) return "U";
@@ -378,20 +373,18 @@ export default function DashboardLayout({
           )}
         </nav>
 
-        {/* Trial Expiration Banner */}
+        {/* Payment failed banner */}
         {showTrialBanner && (
           <div className="bg-brand text-night-base">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Clock className="h-4 w-4" />
-                {trialDaysRemaining === 0
-                  ? "Your free trial has expired. Upgrade now to keep your data."
-                  : `Your free trial expires in ${trialDaysRemaining} day${trialDaysRemaining !== 1 ? "s" : ""}. Upgrade to keep all your data and features.`}
+                Your last payment failed. Update your card to keep your paid plan. Deadline tracking stays on either way.
               </div>
               <div className="flex items-center gap-2">
                 <Link href="/dashboard/billing">
                   <Button size="sm" variant="secondary" className="h-7 text-xs font-semibold">
-                    Upgrade Now
+                    Update billing
                   </Button>
                 </Link>
                 <button

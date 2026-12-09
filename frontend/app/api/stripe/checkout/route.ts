@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { stripe, PRICE_IDS, FLAT_RATE_TIERS } from "@/lib/stripe";
+import { stripe, retrievePriceWithTiers } from "@/lib/stripe";
+import { selectSubscriptionPrice, verifySubscriptionPrice } from "@/lib/billing";
 
 export async function POST(req: NextRequest) {
   // Auth check
@@ -19,28 +20,45 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await req.json();
-  const { plan, billing, truckCount } = body;
-
-  // Validate plan and billing cycle
-  const priceKey = `${plan}_${billing}` as keyof typeof PRICE_IDS;
-  const priceId = PRICE_IDS[priceKey];
-
-  if (!priceId) {
-    return NextResponse.json(
-      { error: "Invalid plan or billing cycle" },
-      { status: 400 }
-    );
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  // Per-truck tiers require a truck count
-  const isFlat = FLAT_RATE_TIERS.includes(plan);
-  const quantity = isFlat ? 1 : (truckCount || 1);
+  // Plan, billing interval, price ID, and quantity (= truck count, min 1).
+  // Free never reaches Stripe; a missing price env var is an error.
+  const selection = selectSubscriptionPrice({
+    plan: body?.plan,
+    billing: body?.billing,
+    truckCount: body?.truckCount,
+  });
+  if (!selection.ok) {
+    if (selection.status >= 500) {
+      console.error(`Checkout not configured: ${body?.plan} ${body?.billing}`);
+    }
+    return NextResponse.json({ error: selection.error }, { status: selection.status });
+  }
+  const { priceId, quantity } = selection;
 
-  if (!isFlat && (!truckCount || truckCount < 1)) {
+  // Refuse to charge if the Stripe price does not match lib/plans.ts (for
+  // example an env var still pointing at an old per-truck price).
+  try {
+    const price = await retrievePriceWithTiers(priceId);
+    const mismatch = verifySubscriptionPrice(price, selection.plan, selection.billing);
+    if (mismatch) {
+      console.error(`Stripe price ${priceId} (${selection.plan} ${selection.billing}) does not match plans.ts: ${mismatch}`);
+      return NextResponse.json(
+        { error: "Checkout for this plan is not set up correctly yet. Nothing was charged. Contact support." },
+        { status: 503 },
+      );
+    }
+  } catch (error: any) {
+    console.error(`Stripe price ${priceId} lookup failed:`, error?.message || error);
     return NextResponse.json(
-      { error: "Truck count is required for fleet plans" },
-      { status: 400 }
+      { error: "Checkout for this plan is not set up correctly yet. Nothing was charged. Contact support." },
+      { status: 503 },
     );
   }
 
@@ -104,6 +122,9 @@ export async function POST(req: NextRequest) {
       },
       metadata: {
         company_id: profile.company_id,
+        plan: selection.plan,
+        billing: selection.billing,
+        trucks: String(quantity),
       },
     });
 

@@ -11,16 +11,17 @@ interface PlanBannerProps {
 export function PlanBanner({ currentPlan = "free" }: PlanBannerProps) {
   const plans = {
     free: {
-      name: "Free Trial",
-      limit: "5 trucks",
-      upgrade: "Upgrade to unlock more features",
+      name: "Free",
+      limit: "Deadline tracking",
+      upgrade: "Upgrade to Managed and we file for you",
       color: "slate",
     },
+    // Retired $15 plan: now the same as Free (see lib/plans.ts resolveTier).
     starter: {
-      name: "Starter",
-      limit: "Up to 5 trucks",
-      upgrade: "Upgrade for auto-filing",
-      color: "blue",
+      name: "Free",
+      limit: "Deadline tracking",
+      upgrade: "Upgrade to Managed and we file for you",
+      color: "slate",
     },
     professional: {
       name: "Professional",

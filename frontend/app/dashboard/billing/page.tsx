@@ -20,8 +20,17 @@ import {
   FileText,
   Headphones,
   Truck,
-  Sparkles,
 } from "lucide-react";
+import {
+  paidPlans,
+  periodPrice,
+  priceSummary,
+  resolveTier,
+  usd,
+  MAX_TRUCKS,
+  type BillingInterval,
+  type PlanSlug,
+} from "@/lib/plans";
 
 interface CompanyBilling {
   subscription_tier: string;
@@ -29,88 +38,12 @@ interface CompanyBilling {
   stripe_customer_id: string | null;
 }
 
-const TIER_INFO: Record<string, { name: string; price: string; perTruck: number; features: string[]; icon: any }> = {
-  starter: {
-    name: "Starter",
-    price: "$15/truck/mo",
-    perTruck: 15,
-    icon: Shield,
-    features: [
-      "IFTA calculator with tax rates",
-      "Samsara ELD auto-sync",
-      "Deadline alerts (30/14/7/1 day)",
-      "Document storage (5GB)",
-      "CSV mileage import",
-      "Email & SMS reminders",
-    ],
-  },
-  managed: {
-    name: "Managed",
-    price: "$59/truck/mo",
-    perTruck: 59,
-    icon: FileText,
-    features: [
-      "Everything in Starter",
-      "We file IFTA quarterly returns",
-      "We file IRP, UCR & 2290",
-      "Proactive deadline management",
-      "Priority support",
-      "Team collaboration (10 users)",
-    ],
-  },
-  full_service: {
-    name: "Full Service",
-    price: "$89/truck/mo",
-    perTruck: 89,
-    icon: Headphones,
-    features: [
-      "Everything in Managed",
-      "Dedicated compliance manager",
-      "Audit defense & prep",
-      "New authority setup",
-      "Unlimited document storage",
-      "Phone support & Slack channel",
-    ],
-  },
-  // Legacy tier mappings for existing subscribers
-  owner_operator: {
-    name: "Owner-Operator (Legacy)",
-    price: "$29/mo",
-    perTruck: 0,
-    icon: Truck,
-    features: ["Up to 3 trucks", "Email reminders", "1GB storage"],
-  },
-  small_fleet: {
-    name: "Small Fleet (Legacy)",
-    price: "$12/truck/mo",
-    perTruck: 12,
-    icon: Shield,
-    features: ["Up to 25 trucks", "Priority support", "10GB storage"],
-  },
-  mid_fleet: {
-    name: "Mid Fleet (Legacy)",
-    price: "$10/truck/mo",
-    perTruck: 10,
-    icon: Shield,
-    features: ["Up to 100 trucks", "API access", "50GB storage"],
-  },
-  enterprise: {
-    name: "Enterprise (Legacy)",
-    price: "$8/truck/mo",
-    perTruck: 8,
-    icon: Sparkles,
-    features: ["Unlimited trucks", "Priority support", "Unlimited storage"],
-  },
-  professional: {
-    name: "Professional (Legacy)",
-    price: "$79/mo",
-    perTruck: 0,
-    icon: Shield,
-    features: ["Up to 25 trucks", "SMS + Email alerts", "50GB storage"],
-  },
+/** Icons per current plan. Names, prices, and features come from lib/plans.ts. */
+const PLAN_ICONS: Record<PlanSlug, any> = {
+  free: Shield,
+  managed: FileText,
+  full_service: Headphones,
 };
-
-const CURRENT_TIERS = ["starter", "managed", "full_service"];
 
 export default function BillingPage() {
   const { user } = useAuth();
@@ -119,6 +52,7 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(true);
   const [portalLoading, setPortalLoading] = useState(false);
   const [truckCount, setTruckCount] = useState(1);
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
 
   useEffect(() => {
     if (!user?.company_id) return;
@@ -181,7 +115,7 @@ export default function BillingPage() {
           Authorization: `Bearer ${session?.access_token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ plan, billing: "monthly", truckCount }),
+        body: JSON.stringify({ plan, billing: billingInterval, truckCount }),
       });
 
       if (!response.ok) {
@@ -208,11 +142,15 @@ export default function BillingPage() {
     );
   }
 
-  const currentTier = billing?.subscription_tier || "starter";
+  // 'starter', legacy, unknown, and empty tiers all resolve to Free access
+  // (lib/plans.ts resolveTier), so no stored value can crash this page.
+  const { plan: currentPlan, legacyName } = resolveTier(billing?.subscription_tier);
   const currentStatus = billing?.subscription_status || "active";
-  const tierInfo = TIER_INFO[currentTier] || TIER_INFO.starter;
-  const TierIcon = tierInfo.icon;
-  const isLegacy = !CURRENT_TIERS.includes(currentTier);
+  const TierIcon = PLAN_ICONS[currentPlan.slug];
+  const isLegacy = legacyName !== null;
+  const planTitle = isLegacy ? legacyName : currentPlan.name;
+  const currentIdx = paidPlans.findIndex((p) => p.slug === currentPlan.slug);
+  const upgradeOptions = isLegacy ? paidPlans : paidPlans.filter((_, idx) => idx > currentIdx);
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -231,7 +169,7 @@ export default function BillingPage() {
               </div>
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  {tierInfo.name} Plan
+                  {planTitle} Plan
                   <Badge
                     variant={currentStatus === "active" ? "default" : "destructive"}
                     className={currentStatus === "active" ? "bg-green-600" : ""}
@@ -244,7 +182,11 @@ export default function BillingPage() {
                     </Badge>
                   )}
                 </CardTitle>
-                <CardDescription>{tierInfo.price}</CardDescription>
+                <CardDescription>
+                  {isLegacy
+                    ? "Your plan from before our current pricing. It stays as it is until you switch."
+                    : priceSummary(currentPlan)}
+                </CardDescription>
               </div>
             </div>
             {billing?.stripe_customer_id && (
@@ -266,7 +208,7 @@ export default function BillingPage() {
         </CardHeader>
         <CardContent className="pt-6">
           <div className="flex flex-wrap gap-3">
-            {tierInfo.features.map((feature) => (
+            {(isLegacy ? [] : currentPlan.features).map((feature) => (
               <div key={feature} className="flex items-center gap-2 text-sm">
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
                 {feature}
@@ -277,7 +219,7 @@ export default function BillingPage() {
       </Card>
 
       {/* Upgrade Options */}
-      {currentTier !== "full_service" && (
+      {upgradeOptions.length > 0 && (
         <>
           <Separator />
           <div>
@@ -290,26 +232,33 @@ export default function BillingPage() {
               <input
                 type="number"
                 min={1}
-                max={500}
+                max={MAX_TRUCKS}
                 value={truckCount}
-                onChange={(e) => setTruckCount(Math.max(1, parseInt(e.target.value) || 1))}
+                onChange={(e) => setTruckCount(Math.min(MAX_TRUCKS, Math.max(1, parseInt(e.target.value) || 1)))}
                 className="w-20 h-8 rounded-md border border-input bg-background px-2 text-sm text-center"
               />
               <span className="text-xs text-slate-400">
                 (auto-detected from your fleet)
               </span>
+              <div className="ml-auto flex rounded-md border bg-white text-sm" role="group" aria-label="Billing interval">
+                {(["monthly", "yearly"] as const).map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => setBillingInterval(opt)}
+                    aria-pressed={billingInterval === opt}
+                    className={`px-3 py-1 rounded-md ${billingInterval === opt ? "bg-slate-900 text-white" : "text-slate-600"}`}
+                  >
+                    {opt === "monthly" ? "Monthly" : "Yearly (pay 10 months)"}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {CURRENT_TIERS
-                .filter((key) => {
-                  if (isLegacy) return true;
-                  const currentIdx = CURRENT_TIERS.indexOf(currentTier);
-                  return CURRENT_TIERS.indexOf(key) > currentIdx;
-                })
-                .map((key) => {
-                  const info = TIER_INFO[key];
-                  const Icon = info.icon;
-                  const isCurrent = key === currentTier;
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {upgradeOptions.map((info) => {
+                  const key = info.slug;
+                  const Icon = PLAN_ICONS[key];
+                  const isCurrent = key === currentPlan.slug && !isLegacy;
                   return (
                     <Card key={key} className={`shadow-md hover:shadow-lg transition-shadow ${isCurrent ? "border-blue-300 bg-blue-50/30" : ""}`}>
                       <CardHeader>
@@ -318,8 +267,11 @@ export default function BillingPage() {
                           <CardTitle className="text-lg">{info.name}</CardTitle>
                         </div>
                         <CardDescription className="text-lg font-semibold text-slate-900">
-                          {info.price}
+                          {usd(periodPrice(info, truckCount, billingInterval))}/{billingInterval === "yearly" ? "year" : "month"}
                         </CardDescription>
+                        <p className="text-xs text-slate-500">
+                          {truckCount} truck{truckCount !== 1 ? "s" : ""}. {priceSummary(info, billingInterval)}.
+                        </p>
                       </CardHeader>
                       <CardContent>
                         <ul className="space-y-2 mb-4">
@@ -353,15 +305,15 @@ export default function BillingPage() {
       )}
 
       {/* No subscription yet */}
-      {!billing?.stripe_customer_id && (
+      {!billing?.stripe_customer_id && currentPlan.slug === "free" && !isLegacy && (
         <Card className="border-amber-200 bg-amber-50/50">
           <CardContent className="pt-6">
             <div className="flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
               <div>
-                <p className="font-semibold text-amber-900">Free trial active</p>
+                <p className="font-semibold text-amber-900">You&apos;re on the Free plan</p>
                 <p className="text-sm text-amber-700 mt-1">
-                  You&apos;re currently on the free trial. Upgrade to unlock managed filing, dedicated compliance support, and more.
+                  Deadline tracking is free for your whole fleet. Upgrade to Managed or Full Service when you want us to file for you.
                 </p>
                 <Link href="/pricing">
                   <Button variant="outline" size="sm" className="mt-3 border-amber-600 text-amber-700">

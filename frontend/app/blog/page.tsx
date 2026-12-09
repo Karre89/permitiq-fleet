@@ -212,7 +212,7 @@ export default function BlogIndex() {
           </p>
           <Link href="/register">
             <Button className="bg-brand text-night-base hover:bg-brand-hover font-semibold text-sm h-10 px-6">
-              Start free trial
+              Start free
             </Button>
           </Link>
         </div>

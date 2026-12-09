@@ -8,14 +8,14 @@ import {
   Headphones,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getPlan } from "@/lib/plans";
+import { getPlan, newAuthorityPackage, priceSummary, usd } from "@/lib/plans";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "New Authority? Your First 90 Days of Deadlines, Handled | PermitIQ Fleet",
   description:
-    "Authority granted in the last 90 days? BOC-3, UCR, IFTA, IRP, 2290 and your first quarterly filing all come due fast. PermitIQ tracks every deadline — or files for you. First truck free.",
+    "Authority granted in the last 90 days? BOC-3, UCR, IFTA, IRP, 2290 and your first quarterly filing all come due fast. PermitIQ tracks every deadline, or files for you. Deadline tracking is free.",
 };
 
 const deadlines = [
@@ -77,8 +77,8 @@ const faqs = [
     a: "Not necessarily. Your authority activates once your insurance (BMC-91) and BOC-3 are on file with FMCSA and the waiting period has run. PermitIQ checks your FMCSA record when you sign up and shows you exactly where you stand — and what's still missing.",
   },
   {
-    q: "Are government fees included in the $79 / $119 price?",
-    a: "No — and be suspicious of anyone who says they are. The subscription pays for tracking, preparing, and filing. Government charges (UCR fee, 2290 tax, IRP fees, IFTA tax owed) are set by the government, vary by fleet, and pass through at cost with no markup. You'll see the amount before anything is filed.",
+    q: "Are government fees included in the Managed or Full Service price?",
+    a: "No, and be suspicious of anyone who says they are. The subscription pays for tracking, preparing, and filing. Government charges (UCR fee, 2290 tax, IRP fees, IFTA tax owed) are set by the government, vary by fleet, and pass through at cost with no markup. You'll see the amount before anything is filed.",
   },
   {
     q: "If a filing is wrong, who is liable?",
@@ -93,8 +93,8 @@ const faqs = [
     a: "No. If you run Samsara, PermitIQ syncs your mileage automatically. Any other ELD works too — import your mileage by CSV and we break it down by state and quarter. Either way, your IFTA numbers come from your real miles, not a shoebox.",
   },
   {
-    q: "What does \"free first truck\" actually mean?",
-    a: "Your first truck is free forever — full deadline tracking, no credit card, no trial clock. Paid pricing only starts when you add a second truck or upgrade a tier for done-for-you filing. Paid plans also come with a 14-day free trial.",
+    q: "What does the Free plan include?",
+    a: "Deadline tracking for every truck in your fleet, with no credit card and no time limit. You pay only if you want us to file for you. Managed and Full Service start with a 14-day free trial.",
   },
   {
     q: "Can I cancel or change plans?",
@@ -144,7 +144,7 @@ export default function NewAuthorityPage() {
               </Link>
             </div>
             <p className="text-xs text-night-mute">
-              Free forever for your first truck. No credit card required. 3
+              Deadline tracking is free for your whole fleet. No credit card required. 3
               fields and you&apos;re in.
             </p>
           </div>
@@ -298,7 +298,7 @@ export default function NewAuthorityPage() {
               Pricing
             </p>
             <h2 className="font-display text-2xl md:text-3xl font-extrabold tracking-tight text-night-ink">
-              Most new carriers start with the $449 package. Here&apos;s why.
+              New carriers: start with the {usd(newAuthorityPackage.price)} package. Here&apos;s why.
             </h2>
           </div>
 
@@ -306,23 +306,23 @@ export default function NewAuthorityPage() {
             {[
               {
                 icon: ShieldCheck,
-                plan: getPlan("starter"),
+                plan: getPlan("free"),
                 description:
-                  "Deadline alerts, IFTA calculator with current tax rates, document storage, audit-ready reports. Right for you if you've run a truck before and just want the calendar and the math done for you.",
+                  "Deadline alerts, IFTA calculator with current tax rates, document storage. Right for you if you've run a truck before and want the calendar and the math done for you, and you file.",
                 highlight: false,
               },
               {
                 icon: FileText,
                 plan: getPlan("managed"),
                 description:
-                  "Everything in Starter, plus we file your IFTA quarterly returns, IRP, UCR, and 2290. Right for you if the paperwork stack is already costing you Saturdays.",
+                  "Everything in Free, plus we file your IFTA quarterly returns, IRP, UCR, Form 2290, and MCS-150. Right for you if the paperwork stack is already costing you Saturdays.",
                 highlight: false,
               },
               {
                 icon: Headphones,
                 plan: getPlan("full_service"),
                 description:
-                  "Everything in Managed, plus a dedicated compliance manager, BOC-3 filing & management, drug & alcohol program tracking & reminders, audit defense & prep, and phone support. The tier for carriers who want a named human owning their compliance.",
+                  "Everything in Managed, plus BOC-3 filing, driver qualification file and drug and alcohol program tracking with reminders, and audit prep. The plan for carriers who want their records covered as well as their filings.",
                 highlight: true,
               },
             ].map((tier) => {
@@ -338,16 +338,14 @@ export default function NewAuthorityPage() {
                     <Icon className="w-5 h-5 text-brand" />
                   </div>
                   <h3 className="font-display text-base font-bold text-night-ink mb-1">
-                    {tier.plan.name} — ${tier.plan.price}/truck/mo
+                    {tier.plan.name}
                   </h3>
+                  <p className="text-sm font-semibold text-night-ink mb-1">
+                    {priceSummary(tier.plan)}
+                  </p>
                   <p className="text-xs text-night-mute mb-3">
                     {tier.plan.tagline}.
                   </p>
-                  {tier.plan.price6Plus < tier.plan.price && (
-                    <p className="text-xs text-night-mute mb-3">
-                      6+ trucks: ${tier.plan.price6Plus}/truck/mo.
-                    </p>
-                  )}
                   <p className="text-sm text-night-mute leading-relaxed">
                     {tier.description}
                   </p>
@@ -363,7 +361,7 @@ export default function NewAuthorityPage() {
               </strong>{" "}
               start with the{" "}
               <strong className="text-night-ink">
-                New Authority Package — $449 one-time
+                {newAuthorityPackage.name}, {usd(newAuthorityPackage.price)} one-time,
               </strong>{" "}
               while the setup stack is due. It covers your authority
               application, BOC-3, UCR, and IFTA/IRP account setup, configures
@@ -372,22 +370,18 @@ export default function NewAuthorityPage() {
               <strong className="text-night-ink">Managed</strong> for ongoing
               filings, or step up to{" "}
               <strong className="text-night-ink">Full Service</strong> if you
-              want a dedicated compliance manager and audit defense through
-              your new-entrant window. No contracts, cancel or change tiers
+              want BOC-3, driver files, drug and alcohol tracking, and audit
+              prep covered through your new-entrant window. No contracts, cancel or change tiers
               anytime.
             </p>
             <p className="text-sm text-night-mute leading-relaxed mb-6">
-              For comparison: traditional compliance agents charge
-              $110–$150 per truck per month — and commonly add ~$100 every
-              time they file something for you. Standalone new-authority
-              packages elsewhere run $350–$499 one-time, before the monthly
-              bills start. PermitIQ&apos;s package is $449 one-time with 90
+              The package is {usd(newAuthorityPackage.price)} one-time with 90
               days of filings included, and subscribers never pay per-filing
               fees after that.
             </p>
             <Link href="/register">
               <Button className="bg-brand hover:bg-brand-hover text-night-base text-sm h-10 px-6 font-semibold rounded-md shadow-none">
-                Start free — first truck free on every plan
+                Start free
               </Button>
             </Link>
           </div>
@@ -529,7 +523,7 @@ export default function NewAuthorityPage() {
             </Link>
           </div>
           <p className="text-xs text-night-mute">
-            Free forever for your first truck · No credit card required ·
+            Free deadline tracking · No credit card required ·
             Cancel anytime
           </p>
         </div>

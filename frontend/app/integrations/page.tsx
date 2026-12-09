@@ -84,7 +84,7 @@ export default function IntegrationsPage() {
             </Button>
           </Link>
           <p className="text-xs text-night-mute mt-3">
-            Free forever for your first truck. No credit card required.
+            Deadline tracking is free for your whole fleet. No credit card required.
           </p>
         </div>
       </main>
