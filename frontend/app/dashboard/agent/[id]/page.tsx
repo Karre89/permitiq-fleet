@@ -484,8 +484,9 @@ export default function AgentJobDetailPage() {
                 <Send className="h-4 w-4" /> Reviewer actions
               </CardTitle>
               <CardDescription>
-                v1: a human approves every filing, submits it in the portal, and
-                records the confirmation here.
+                You approve every filing. Nothing is filed without your
+                approval. After approval it is submitted in the portal and the
+                confirmation is recorded here.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">

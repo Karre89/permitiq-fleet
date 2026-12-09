@@ -106,7 +106,9 @@ upcoming ──► data_needed ──► drafted / flagged ──► awaiting_ap
   shows up, the job drafts and returns to the normal flow.
 - **Drafting.** Complete data → draft built, anomaly checks run,
   status `drafted` (clean) or `flagged`.
-- **Promotion.** On the **next** run, `drafted`/`flagged` jobs move to
+- **Promotion.** (2026-12-09: the auto-approve branch was removed; every
+  draft now moves to `awaiting_approval` and only the customer approves.)
+  On the **next** run, `drafted`/`flagged` jobs move to
   `awaiting_approval` — or straight to `approved` when
   `approval_mode = 'flagged_only'` **and** zero flags are unresolved.
   The one-run beat is deliberate: it gives flags a window to be
@@ -179,7 +181,13 @@ The merge is safe to deploy before the migration runs:
    in `drafted`/`flagged`, promote to `awaiting_approval` on the
    following run, and wait there for your click.
 
-## Switching approval_mode later
+## Switching approval_mode later (REMOVED 2026-12-09)
+
+> Superseded by founder decision D1: the customer approves every filing.
+> The runner no longer reads `agent_settings.approval_mode`, so the SQL
+> below has no effect. Kept for history only. Do not reintroduce an
+> auto-approve path.
+
 
 Default stays `'all'`. When the agent has a track record and you want
 clean drafts to skip the approval queue:

@@ -10,9 +10,9 @@
  *      jobs in step with their deadline (rules.ts), then generates
  *      filing jobs from compliance_deadlines (the canonical obligation
  *      source).
- *   2. Promotes jobs drafted on a previous run to awaiting_approval
- *      (or approved, when approval_mode = 'flagged_only' and no flag
- *      is unresolved).
+ *   2. Promotes jobs drafted on a previous run to awaiting_approval.
+ *      The agent never approves: the customer approves every filing
+ *      (founder decision D1). agent_settings.approval_mode is ignored.
  *   3. Advances upcoming / data_needed / escalated jobs: gathers the
  *      data that exists (ifta_mileage — attempting a live Samsara sync
  *      first when connected — documents, trucks, company profile),
@@ -34,6 +34,7 @@ import {
   deadlineStatusFor,
   irpCorrection,
   mcs150Correction,
+  promoteDraft,
   reconcileJob,
   ucrDraftFeeIsStale,
   type DateCorrection,
@@ -53,7 +54,6 @@ import {
   MAX_ASKS,
   OPEN_STATUSES,
   makeFlag,
-  unresolvedFlags,
   type FilingJob,
 } from "./types";
 
@@ -764,7 +764,6 @@ async function handleIncomplete(
 async function advanceCompanyJobs(
   db: Db,
   company: CompanySnapshot,
-  approvalMode: "all" | "flagged_only",
   now: Date,
   summary: AgentRunSummary,
 ): Promise<void> {
@@ -780,31 +779,13 @@ async function advanceCompanyJobs(
   }
   const jobs = (jobRows ?? []) as FilingJob[];
 
-  // Phase A: promote jobs drafted on a previous run.
+  // Phase A: promote jobs drafted on a previous run. Always to
+  // awaiting_approval: only the customer approves (promoteDraft).
   for (const job of jobs) {
-    if (job.status !== "drafted" && job.status !== "flagged") continue;
-    const open = unresolvedFlags(job);
-    if (approvalMode === "flagged_only" && open.length === 0) {
-      await updateJob(db, job.id, { status: "approved" });
-      await logEvent(
-        db,
-        company.id,
-        job.id,
-        "auto_approved",
-        "Auto-approved: approval mode is flagged_only and no flags are unresolved.",
-      );
-    } else {
-      await updateJob(db, job.id, { status: "awaiting_approval" });
-      await logEvent(
-        db,
-        company.id,
-        job.id,
-        "awaiting_approval",
-        open.length > 0
-          ? `Draft ready with ${open.length} unresolved flag${open.length === 1 ? "" : "s"} — awaiting human approval.`
-          : "Draft ready — awaiting human approval.",
-      );
-    }
+    const promotion = promoteDraft(job);
+    if (!promotion) continue;
+    await updateJob(db, job.id, { status: promotion.status });
+    await logEvent(db, company.id, job.id, "awaiting_approval", promotion.message);
     summary.jobsAdvanced++;
   }
 
@@ -905,15 +886,8 @@ export async function runAgent(db: Db, now: Date = new Date()): Promise<AgentRun
   for (const company of (companies ?? []) as CompanySnapshot[]) {
     summary.companiesProcessed++;
     try {
-      const { data: settings } = await db
-        .from("agent_settings")
-        .select("approval_mode")
-        .eq("company_id", company.id)
-        .maybeSingle();
-      const approvalMode = settings?.approval_mode === "flagged_only" ? "flagged_only" : "all";
-
       await generateJobs(db, company, now, summary);
-      await advanceCompanyJobs(db, company, approvalMode, now, summary);
+      await advanceCompanyJobs(db, company, now, summary);
     } catch (err) {
       console.error(`[agent] company ${company.id} failed:`, err);
       summary.errors.push(

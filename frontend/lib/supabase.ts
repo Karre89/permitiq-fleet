@@ -233,6 +233,10 @@ export type AgentEvent = {
 
 export type AgentSettings = {
   company_id: string;
+  /**
+   * Legacy column, ignored by all code. Founder decision D1: the
+   * customer approves every filing, so there is no auto-approve mode.
+   */
   approval_mode: "all" | "flagged_only";
   created_at: string;
   updated_at: string;

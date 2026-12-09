@@ -9,8 +9,8 @@
  *   escalated -> drafted / flagged (if the data later shows up)
  *
  * drafted/flagged are resting states for one run: on the NEXT run they
- * are promoted to awaiting_approval (or straight to approved when the
- * company's approval_mode is 'flagged_only' and no flag is unresolved).
+ * are promoted to awaiting_approval. Only the customer moves a job to
+ * approved (founder decision D1); the agent and staff never do.
  */
 
 import type {

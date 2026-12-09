@@ -15,7 +15,7 @@
  */
 
 import { mcs150DueDateForUsdot } from "@/lib/compliance-deadlines";
-import { OPEN_WINDOW_DAYS, type FilingJob, type FilingJobType } from "./types";
+import { OPEN_WINDOW_DAYS, unresolvedFlags, type FilingJob, type FilingJobType } from "./types";
 
 export const RULE_CITATIONS: Record<FilingJobType, string> = {
   IFTA: "IFTA Articles of Agreement: quarterly return due the last day of the month after the quarter ends",
@@ -211,4 +211,27 @@ export function ucrDraftFeeIsStale(job: Pick<FilingJob, "filing_type" | "draft_p
   if (job.filing_type !== "UCR" || !job.draft_payload) return false;
   const computed = (job.draft_payload as { computed?: { feeSource?: string } }).computed;
   return computed?.feeSource !== UCR_FEE_SOURCE;
+}
+
+// --- Approval ---
+
+/**
+ * What a finished draft becomes on the next run. Founder decision D1:
+ * the customer approves every filing. Neither the agent nor staff ever
+ * approve, so this always returns awaiting_approval, whatever any
+ * per-company setting says. Only the customer's approve action
+ * (POST /api/agent/jobs, scoped to the caller's company) sets approved.
+ */
+export function promoteDraft(
+  job: Pick<FilingJob, "status" | "flags">,
+): { status: "awaiting_approval"; message: string } | null {
+  if (job.status !== "drafted" && job.status !== "flagged") return null;
+  const open = unresolvedFlags(job).length;
+  return {
+    status: "awaiting_approval",
+    message:
+      open > 0
+        ? `Draft ready with ${open} unresolved flag${open === 1 ? "" : "s"}. Awaiting customer approval.`
+        : "Draft ready. Awaiting customer approval.",
+  };
 }

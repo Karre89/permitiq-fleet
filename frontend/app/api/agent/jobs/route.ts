@@ -10,9 +10,11 @@ import type { AgentFlag, FilingJob } from "@/lib/supabase";
  *    or { action: "confirm", jobId, confirmationRef }
  *    or { action: "resolve_flag", jobId, flagIndex }
  *
- * v1 boundaries: every filing needs a human "approve"; submission
- * itself happens in the government portal by a human, who then
- * records it here. Saving a confirmation reference moves the job to
+ * v1 boundaries: the customer approves every filing (founder decision
+ * D1). This "approve" action, scoped to the caller's own company, is
+ * the only code path that sets a job to "approved"; the agent and staff
+ * never do. Submission itself happens in the government portal by a
+ * person, who then records it here. Saving a confirmation reference moves the job to
  * "confirmed" — that is the v1 confirm step.
  *
  * All reads/writes are scoped to the caller's company, following the
@@ -85,7 +87,7 @@ async function handleApprove(supabase: any, user: AuthUser, job: FilingJob) {
     .eq("company_id", user.company_id);
   if (error) return NextResponse.json({ error: "Failed to approve" }, { status: 500 });
 
-  await logEvent(supabase, user, job.id, "approved", "Approved by a reviewer in the dashboard.");
+  await logEvent(supabase, user, job.id, "approved", "Approved by the customer in the dashboard.");
   return NextResponse.json({ status: "approved" });
 }
 

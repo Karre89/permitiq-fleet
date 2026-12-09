@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Shield, ArrowRight, Zap, Users, FileText, Headphones } from "lucide-react";
-import { plans, annualPrice, newAuthorityPackage, fileForMePrice, fileForMeMenu } from "@/lib/plans";
+import { plans, annualPrice, newAuthorityPackage, fileForMePrice, fileForMeMenu, fileForMeFeeNote } from "@/lib/plans";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 /** Page-local presentation per plan slug (data lives in lib/plans.ts). */
@@ -230,7 +230,7 @@ const PricingPage = () => {
               <Badge className="w-fit mb-2 bg-night-base text-night-mute border-night-line">
                 No subscription
               </Badge>
-              <CardTitle className="text-xl font-display text-night-ink">File-For-Me — ${fileForMePrice} per filing</CardTitle>
+              <CardTitle className="text-xl font-display text-night-ink">File-For-Me — ${fileForMePrice} service fee per filing</CardTitle>
               <CardDescription className="text-night-mute">
                 One filing, done for you. No plan required.
               </CardDescription>
@@ -247,6 +247,9 @@ const PricingPage = () => {
                   </li>
                 ))}
               </ul>
+              <p className="text-xs text-night-mute leading-relaxed">
+                {fileForMeFeeNote}
+              </p>
               <p className="text-xs text-night-mute leading-relaxed">
                 Government fees and taxes pass through at cost. And if you
                 subscribe to Managed or Full Service, these filings are
@@ -437,7 +440,7 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Subscribers: never. On Managed and Full Service, every filing in your tier is included in the monthly price. No subscription? File-For-Me handles a single filing for $99 (government fees at cost) — the same work traditional agents typically charge $50–$100 per filing for, on top of a monthly fee.
+                  Subscribers: never. On Managed and Full Service, every filing in your tier is included in the monthly price. No subscription? File-For-Me handles a single filing for a $99 service fee (government fees at cost, where a filing has one). Traditional agents typically charge $50–$100 per filing for the same work, on top of a monthly fee. The MCS-150 update has no government fee, and you can file it with FMCSA yourself at no cost.
                 </p>
               </CardContent>
             </Card>

@@ -125,7 +125,8 @@ export const newAuthorityPackage = {
 /**
  * File-For-Me — à la carte done-for-you filings for non-subscribers.
  * One flat service fee per filing; government fees/taxes pass through
- * at cost. Managed and Full Service subscribers pay $0 per filing —
+ * at cost. Some filings (MCS-150) have no government fee at all, and
+ * the copy must say so (fileForMeFeeNote). Managed and Full Service subscribers pay $0 per filing —
  * filings in tier scope are included in the subscription.
  */
 export const fileForMePrice = 99;
@@ -136,5 +137,14 @@ export const fileForMeMenu: { filing: string; note: string }[] = [
   { filing: "Form 2290 (HVUT)", note: "per truck; IRS tax at cost" },
   { filing: "UCR registration", note: "per carrier; UCR fee at cost" },
   { filing: "BOC-3 filing", note: "one-time" },
-  { filing: "MCS-150 update", note: "per update" },
+  { filing: "MCS-150 update", note: "per update; no government fee" },
 ];
+
+/**
+ * Shown with the File-For-Me menu. The MCS-150 biennial update has no
+ * government fee: FMCSA lets carriers file it themselves at no cost
+ * (fmcsa.dot.gov/BiennialUpdate) and warns about third parties that
+ * charge for it. The $99 is PermitIQ's service fee only.
+ */
+export const fileForMeFeeNote =
+  "The $99 is our service fee for doing the filing. The MCS-150 update has no government fee: you can file it with FMCSA yourself at no cost at fmcsa.dot.gov/BiennialUpdate.";
