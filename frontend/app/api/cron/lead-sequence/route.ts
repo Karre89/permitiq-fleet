@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { sendEmail, emailEnabled } from "@/lib/email";
+import { emailEnabled } from "@/lib/email";
+import { dispatchEmail } from "@/lib/outbox";
 import {
   firstQuarterWarningEmail,
   doneForYouOfferEmail,
@@ -44,6 +45,8 @@ export async function GET(req: NextRequest) {
     email3Sent: 0,
     email2Pending: 0,
     email3Pending: 0,
+    email2Queued: 0,
+    email3Queued: 0,
     timestamp: now.toISOString(),
   };
 
@@ -63,13 +66,21 @@ export async function GET(req: NextRequest) {
       continue;
     }
     const template = firstQuarterWarningEmail();
-    const send = await sendEmail({
+    const send = await dispatchEmail(supabase, {
       kind: "marketing",
       to: lead.email,
       subject: template.subject,
       html: template.html,
       text: template.text,
+      leadId: lead.id,
+      meta: { type: "lead_sequence", step: 2 },
+      dedupeKey: `lead:${lead.id}:step:2`,
     });
+    if (send.queued) {
+      // Waiting for approval in /staff/outbox; stamped when sent.
+      if (!send.alreadyQueued) result.email2Queued++;
+      continue;
+    }
     if (send.sent) {
       await supabase
         .from("leads")
@@ -99,13 +110,21 @@ export async function GET(req: NextRequest) {
       continue;
     }
     const template = doneForYouOfferEmail();
-    const send = await sendEmail({
+    const send = await dispatchEmail(supabase, {
       kind: "marketing",
       to: lead.email,
       subject: template.subject,
       html: template.html,
       text: template.text,
+      leadId: lead.id,
+      meta: { type: "lead_sequence", step: 3 },
+      dedupeKey: `lead:${lead.id}:step:3`,
     });
+    if (send.queued) {
+      // Waiting for approval in /staff/outbox; stamped when sent.
+      if (!send.alreadyQueued) result.email3Queued++;
+      continue;
+    }
     if (send.sent) {
       await supabase
         .from("leads")

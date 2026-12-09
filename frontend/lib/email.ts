@@ -10,13 +10,17 @@
  *    "marketing"). Transactional email (kind "transactional": a reply to
  *    something the recipient just did, such as requesting the checklist)
  *    is not affected.
- *      off     nothing automated is sent              (reason "email_off")
- *      review  agent email goes to EMAIL_REVIEW_TO instead of the
- *              customer, marked as a review copy; marketing is held
+ *      off      nothing automated is sent             (reason "email_off")
+ *      approve  automated email is saved as a draft in outbound_emails
+ *               and sent only when staff approve it in /staff/outbox.
+ *               Callers queue through lib/outbox.ts; a direct send in
+ *               this mode is refused             (reason "needs_approval")
+ *      review   agent email goes to EMAIL_REVIEW_TO instead of the
+ *               customer, marked as a review copy; marketing is held
  *                                                     (reason "held_for_review")
- *      live    automated email goes to the real recipient
- *    Unset or unrecognised means "review" (or "off" when EMAIL_REVIEW_TO
- *    is not set), so adding the API key alone never emails customers.
+ *      live     automated email goes to the real recipient
+ *    Unset or unrecognised means "approve", so adding the API key alone
+ *    never emails customers.
  *
  * A held or review send returns sent=false, so callers never record it as
  * delivered to the customer.
@@ -41,13 +45,14 @@ function getClient(): Resend | null {
 }
 
 export type EmailKind = "transactional" | "agent" | "marketing";
-export type EmailMode = "off" | "review" | "live";
+export type EmailMode = "off" | "approve" | "review" | "live";
 
 export function emailMode(): EmailMode {
   const raw = (process.env.EMAIL_MODE || "").trim().toLowerCase();
   if (raw === "live") return "live";
   if (raw === "off") return "off";
-  return process.env.EMAIL_REVIEW_TO ? "review" : "off";
+  if (raw === "review") return process.env.EMAIL_REVIEW_TO ? "review" : "off";
+  return "approve";
 }
 
 export interface SendEmailOptions {
@@ -58,12 +63,13 @@ export interface SendEmailOptions {
   html: string;
   text: string;
   attachments?: { filename: string; content: Buffer }[];
+  replyTo?: string;
 }
 
 export interface SendResult {
   sent: boolean;
   /** Set when the email was not sent to the intended recipient. */
-  reason?: "no_api_key" | "provider_error" | "email_off" | "held_for_review";
+  reason?: "no_api_key" | "provider_error" | "email_off" | "held_for_review" | "needs_approval";
   /** True when a review copy went to EMAIL_REVIEW_TO instead. */
   reviewCopySent?: boolean;
   id?: string;
@@ -79,6 +85,10 @@ export async function sendEmail(opts: SendEmailOptions): Promise<SendResult> {
   const kind = opts.kind ?? "transactional";
   if (kind !== "transactional") {
     const mode = emailMode();
+    if (mode === "approve") {
+      console.log(`[email] EMAIL_MODE approve: ${kind} email to ${opts.to} must be queued, not sent: "${opts.subject}"`);
+      return { sent: false, reason: "needs_approval" };
+    }
     if (mode === "off") {
       console.log(`[email] EMAIL_MODE off: ${kind} email to ${opts.to} not sent: "${opts.subject}"`);
       return { sent: false, reason: "email_off" };
@@ -131,6 +141,7 @@ async function deliver(opts: SendEmailOptions): Promise<SendResult> {
       subject: opts.subject,
       html: opts.html,
       text: opts.text,
+      ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
       attachments: opts.attachments?.map((a) => ({
         filename: a.filename,
         content: a.content,
@@ -145,4 +156,12 @@ async function deliver(opts: SendEmailOptions): Promise<SendResult> {
     console.error(`[email] Send failed for ${opts.to}:`, err);
     return { sent: false, reason: "provider_error" };
   }
+}
+
+/**
+ * Send an email a staff member has approved in the outbox. Bypasses
+ * EMAIL_MODE (the approval is the gate) but still needs RESEND_API_KEY.
+ */
+export async function sendApprovedEmail(opts: Omit<SendEmailOptions, "kind">): Promise<SendResult> {
+  return deliver(opts);
 }
