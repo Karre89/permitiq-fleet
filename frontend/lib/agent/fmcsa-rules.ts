@@ -19,7 +19,7 @@
 
 import { mcs150DueDateForUsdot } from "@/lib/compliance-deadlines";
 import type { FmcsaCarrier } from "@/lib/fmcsa";
-import { makeFlag, type AgentFlag } from "./types";
+import { makeFlag, unresolvedFlags, type AgentFlag } from "./types";
 
 export const FMCSA_RULE_CITATIONS = {
   mcs150: "49 CFR 390.19T(b)(2)-(3): MCS-150 update every 24 months, due the last day of the month set by the USDOT number's last digit, odd or even years by the next-to-last digit",
@@ -271,4 +271,9 @@ export function mergeFlags(existing: AgentFlag[], incoming: AgentFlag[]): { flag
 /** FMCSA flags already on a job, kept when the job is drafted again. */
 export function keepFmcsaFlags(existing: AgentFlag[] | null | undefined): AgentFlag[] {
   return (existing ?? []).filter((f) => f.kind.startsWith(FMCSA_FLAG_PREFIX));
+}
+
+/** Status for a freshly built draft: flagged when any flag is still open. */
+export function draftStatusFor(flags: AgentFlag[]): "drafted" | "flagged" {
+  return unresolvedFlags({ flags }).length > 0 ? "flagged" : "drafted";
 }

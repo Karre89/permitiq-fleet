@@ -46,7 +46,7 @@ import {
   type RegistrationDoc,
 } from "./rules";
 import type { FmcsaCarrier } from "@/lib/fmcsa";
-import { keepFmcsaFlags, mcs150FromFmcsa, mergeFlags } from "./fmcsa-rules";
+import { draftStatusFor, keepFmcsaFlags, mcs150FromFmcsa, mergeFlags } from "./fmcsa-rules";
 import { applyFmcsaJobFlags, loadFmcsaCarriers, type FmcsaDeps, type FmcsaRunSummary } from "./fmcsa-step";
 import {
   assessData,
@@ -874,7 +874,7 @@ async function advanceCompanyJobs(
     const payload = draft.payload;
     // FMCSA flags already on the job survive the redraft (resolved or not).
     const { flags } = mergeFlags(keepFmcsaFlags(job.flags), draft.flags);
-    const newStatus = unresolvedFlags({ flags }).length > 0 ? "flagged" : "drafted";
+    const newStatus = draftStatusFor(flags);
     await updateJob(db, job.id, {
       status: newStatus,
       draft_payload: payload,

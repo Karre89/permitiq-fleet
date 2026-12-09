@@ -3,6 +3,7 @@ import type { FmcsaCarrier } from "@/lib/fmcsa";
 import {
   FMCSA_RULE_CITATIONS,
   authorityFlags,
+  draftStatusFor,
   keepFmcsaFlags,
   mcs150FromFmcsa,
   mergeFlags,
@@ -165,5 +166,14 @@ describe("flag bookkeeping", () => {
       makeFlag("miles_variance", "y", "medium", NOW),
     ]);
     expect(kept.map((f) => f.kind)).toEqual(["fmcsa_authority_inactive"]);
+  });
+});
+
+describe("draftStatusFor", () => {
+  it("is flagged only while a flag is open", () => {
+    const open = makeFlag("fmcsa_usdot_inactive", "x", "high", NOW);
+    expect(draftStatusFor([])).toBe("drafted");
+    expect(draftStatusFor([open])).toBe("flagged");
+    expect(draftStatusFor([{ ...open, resolved_at: NOW.toISOString() }])).toBe("drafted");
   });
 });
