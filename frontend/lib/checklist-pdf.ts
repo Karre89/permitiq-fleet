@@ -35,7 +35,7 @@ const SECTIONS: ChecklistSection[] = [
       {
         name: "UCR registration — current year",
         detail:
-          "Unified Carrier Registration, the annual federal fee that funds state safety programs. Carriers with 0–2 vehicles pay $176 for 2026. Register at the UCR Plan website. Unregistered carriers can be fined and placed out of service at weigh stations.",
+          "Unified Carrier Registration, the annual federal fee that funds state safety programs. Carriers with 0–2 vehicles pay $46 for 2026 and $55 for 2027. Register at the UCR Plan website. Unregistered carriers can be fined and placed out of service at weigh stations.",
       },
       {
         name: "IFTA license & decals",

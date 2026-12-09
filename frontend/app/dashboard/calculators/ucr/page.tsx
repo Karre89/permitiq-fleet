@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { calculateUcr, getUcrBrackets, type UcrResult } from '@/lib/calculators/ucr-calculator';
+import { calculateUcr, currentUcrRegistrationYear, getUcrBrackets, type UcrResult } from '@/lib/calculators/ucr-calculator';
 import { AlertTriangle, DollarSign, Truck, Loader2, Info, TrendingDown } from 'lucide-react';
 
 export default function UcrCalculatorPage() {
@@ -16,10 +16,11 @@ export default function UcrCalculatorPage() {
   const [fleetSize, setFleetSize] = useState(5);
   const [carrierType, setCarrierType] = useState<'motor_carrier' | 'broker' | 'freight_forwarder' | 'leasing_company'>('motor_carrier');
 
-  const brackets = getUcrBrackets();
+  const registrationYear = currentUcrRegistrationYear();
+  const brackets = getUcrBrackets(registrationYear);
 
   const onCalculate = () => {
-    const res = calculateUcr({ fleetSize, carrierType });
+    const res = calculateUcr({ fleetSize, carrierType, registrationYear });
     setResult(res);
   };
 
@@ -69,7 +70,7 @@ export default function UcrCalculatorPage() {
 
           {/* Bracket Reference */}
           <Card className="p-5">
-            <h3 className="font-semibold text-sm mb-3">2025/2026 UCR Fee Brackets</h3>
+            <h3 className="font-semibold text-sm mb-3">{registrationYear} UCR Fee Brackets</h3>
             <div className="space-y-2">
               {brackets.map((b, i) => (
                 <div
@@ -124,7 +125,7 @@ export default function UcrCalculatorPage() {
                   <li>Registration opens October 1 for the following year</li>
                   <li>Failure to register can result in fines up to $16,000 per violation</li>
                   <li>Fleet size = all commercial motor vehicles operated during the registration year</li>
-                  <li>Brokers/freight forwarders pay the base rate ($176) regardless of fleet size</li>
+                  <li>Brokers/freight forwarders pay the base rate (${brackets[0].fee}) regardless of fleet size</li>
                 </ul>
               </Card>
 

@@ -5,8 +5,11 @@
  * For every company it:
  *   1. Seeds the standard deadline set for any company that has none
  *      (previously only created when a user opened the Deadlines page),
- *      then generates filing jobs from compliance_deadlines (the
- *      canonical obligation source).
+ *      corrects placeholder dates it has facts for (MCS-150 from the
+ *      USDOT number, IRP from the cab-card expiration), keeps linked
+ *      jobs in step with their deadline (rules.ts), then generates
+ *      filing jobs from compliance_deadlines (the canonical obligation
+ *      source).
  *   2. Promotes jobs drafted on a previous run to awaiting_approval
  *      (or approved, when approval_mode = 'flagged_only' and no flag
  *      is unresolved).
@@ -26,7 +29,16 @@ import { dispatchEmail } from "@/lib/outbox";
 import { generateStandardDeadlines, mcs150DueDateForUsdot } from "@/lib/compliance-deadlines";
 import { fetchSamsaraIfta } from "@/lib/samsara";
 import type { IftaMileageInput } from "@/lib/ifta";
-import { candidateFromDeadline, parseIftaPeriod, priorIftaPeriod } from "./generate";
+import { candidateFromDeadline, parseIftaPeriod, periodForDeadline, priorIftaPeriod } from "./generate";
+import {
+  deadlineStatusFor,
+  irpCorrection,
+  mcs150Correction,
+  reconcileJob,
+  ucrDraftFeeIsStale,
+  type DateCorrection,
+  type RegistrationDoc,
+} from "./rules";
 import {
   assessData,
   buildDraft,
@@ -40,6 +52,7 @@ import {
   FILING_TYPE_LABELS,
   MAX_ASKS,
   OPEN_STATUSES,
+  makeFlag,
   unresolvedFlags,
   type FilingJob,
 } from "./types";
@@ -100,6 +113,9 @@ async function generateJobs(
 ): Promise<void> {
   await ensureStandardDeadlines(db, company);
   await withdrawAutoOpenedBoc3(db, company);
+  await correctDeadlineDates(db, company, now);
+  await reconcileLinkedJobs(db, company, now);
+  await refreshStaleUcrDrafts(db, company, now);
 
   const { data: deadlines } = await db
     .from("compliance_deadlines")
@@ -110,6 +126,17 @@ async function generateJobs(
   for (const deadline of deadlines ?? []) {
     const candidate = candidateFromDeadline(deadline, now);
     if (!candidate) continue;
+
+    // A job already linked to this deadline (even under an older period
+    // label) is the same obligation: reconcileLinkedJobs keeps it in
+    // step, so never open a second job for it.
+    const { data: linked } = await db
+      .from("filing_jobs")
+      .select("id")
+      .eq("company_id", company.id)
+      .eq("deadline_id", deadline.id)
+      .limit(1);
+    if (linked && linked.length > 0) continue;
 
     const { data: existing } = await db
       .from("filing_jobs")
@@ -224,6 +251,180 @@ async function withdrawAutoOpenedBoc3(db: Db, company: CompanySnapshot): Promise
     "job_withdrawn",
     "Agent withdrew the BOC-3 job it opened automatically: carriers with operating authority already have a BOC-3 on file with FMCSA. Add a BOC-3 deadline if this company needs a new filing.",
   );
+}
+
+// --- Deadline accuracy (rules.ts) ---
+
+const ACTIVE_DEADLINE_STATUSES = ["upcoming", "due_soon", "overdue"];
+
+/**
+ * Correct placeholder dates on open deadlines from facts we hold:
+ * MCS-150 from the USDOT number (49 CFR 390.19T(b)), IRP from the
+ * expiration date on the carrier's registration document (cab card).
+ * Companies seeded before the USDOT-based MCS-150 date existed kept a
+ * Dec 31 placeholder; this fixes them on the next run.
+ */
+async function correctDeadlineDates(db: Db, company: CompanySnapshot, now: Date): Promise<void> {
+  const { data: rows } = await db
+    .from("compliance_deadlines")
+    .select("id, deadline_type, due_date, status")
+    .eq("company_id", company.id)
+    .in("deadline_type", ["mcs150", "irp"])
+    .in("status", ACTIVE_DEADLINE_STATUSES);
+  if (!rows || rows.length === 0) return;
+
+  let registrationDocs: RegistrationDoc[] | null = null;
+
+  for (const row of rows as Array<{ id: string; deadline_type: string; due_date: string }>) {
+    let fix: DateCorrection | null = null;
+    if (row.deadline_type === "mcs150") {
+      fix = mcs150Correction(company.usdot_number, row.due_date, now);
+    } else {
+      if (registrationDocs === null) {
+        const { data: docs } = await db
+          .from("documents")
+          .select("file_type, expiration_date")
+          .eq("company_id", company.id)
+          .eq("file_type", "registration");
+        registrationDocs = (docs ?? []) as RegistrationDoc[];
+      }
+      fix = irpCorrection(registrationDocs, row.due_date, now);
+    }
+    if (!fix) continue;
+
+    const { error } = await db
+      .from("compliance_deadlines")
+      .update({ due_date: fix.dueDate, status: deadlineStatusFor(fix.dueDate, now) })
+      .eq("id", row.id);
+    if (error) {
+      console.error(`[agent] failed to correct deadline ${row.id}:`, error.message);
+      continue;
+    }
+    await logEvent(db, company.id, null, "deadline_corrected", fix.reason);
+  }
+}
+
+/**
+ * Keep jobs in step with the deadline they were opened from: a corrected
+ * date or a new period label (UCR registration year) updates the job in
+ * place, or withdraws it when nothing has happened on it yet and the new
+ * date is outside the open window. Approved, submitted and confirmed
+ * jobs are never touched (rules.ts reconcileJob).
+ */
+async function reconcileLinkedJobs(db: Db, company: CompanySnapshot, now: Date): Promise<void> {
+  const { data: jobRows } = await db
+    .from("filing_jobs")
+    .select("id, status, period, due_date, filing_type, asks_count, deadline_id")
+    .eq("company_id", company.id)
+    .not("deadline_id", "is", null)
+    .in("status", ["upcoming", "data_needed", "escalated", "drafted", "flagged", "awaiting_approval"]);
+  const jobs = (jobRows ?? []) as Array<
+    Pick<FilingJob, "id" | "status" | "period" | "due_date" | "filing_type" | "asks_count"> & { deadline_id: string }
+  >;
+  if (jobs.length === 0) return;
+
+  const deadlineIds = Array.from(new Set(jobs.map((j) => j.deadline_id)));
+  const { data: deadlineRows } = await db
+    .from("compliance_deadlines")
+    .select("id, due_date, status")
+    .in("id", deadlineIds);
+  const deadlines = new Map(
+    ((deadlineRows ?? []) as Array<{ id: string; due_date: string; status: string }>).map((d) => [d.id, d]),
+  );
+
+  for (const job of jobs) {
+    const deadline = deadlines.get(job.deadline_id);
+    if (!deadline || !ACTIVE_DEADLINE_STATUSES.includes(deadline.status)) continue;
+
+    const target = {
+      period: periodForDeadline(job.filing_type, deadline.due_date),
+      dueDate: deadline.due_date,
+    };
+    const decision = reconcileJob(job, target, now);
+    if (decision.action === "none") continue;
+
+    if (decision.action === "withdraw") {
+      const { error } = await db.from("filing_jobs").delete().eq("id", job.id);
+      if (error) {
+        console.error(`[agent] failed to withdraw job ${job.id}:`, error.message);
+        continue;
+      }
+      await logEvent(db, company.id, null, "job_withdrawn", decision.reason);
+      continue;
+    }
+
+    if (decision.period !== job.period) {
+      // filing_jobs is unique on (company_id, filing_type, period).
+      const { data: clash } = await db
+        .from("filing_jobs")
+        .select("id")
+        .eq("company_id", company.id)
+        .eq("filing_type", job.filing_type)
+        .eq("period", decision.period)
+        .neq("id", job.id)
+        .limit(1);
+      if (clash && clash.length > 0) {
+        console.error(
+          `[agent] job ${job.id}: another ${job.filing_type} job already holds period ${decision.period}; left unchanged.`,
+        );
+        continue;
+      }
+    }
+
+    const patch: Record<string, unknown> = { period: decision.period, due_date: decision.dueDate };
+    if (decision.redraft) {
+      patch.status = "upcoming";
+      patch.draft_payload = null;
+      patch.flags = [];
+    }
+    const { error } = await db.from("filing_jobs").update(patch).eq("id", job.id);
+    if (error) {
+      console.error(`[agent] failed to reconcile job ${job.id}:`, error.message);
+      continue;
+    }
+    await logEvent(db, company.id, job.id, decision.redraft ? "draft_withdrawn" : "job_updated", decision.reason);
+  }
+}
+
+/**
+ * UCR drafts priced before the fee-table fix carry an unpublished
+ * amount. Not yet approved: prepare again. Approved: raise a flag for a
+ * person (the customer approved it, so the agent does not change it).
+ */
+async function refreshStaleUcrDrafts(db: Db, company: CompanySnapshot, now: Date): Promise<void> {
+  const { data: jobRows } = await db
+    .from("filing_jobs")
+    .select("id, status, filing_type, draft_payload, flags")
+    .eq("company_id", company.id)
+    .eq("filing_type", "UCR")
+    .in("status", ["drafted", "flagged", "awaiting_approval", "approved"]);
+
+  for (const job of (jobRows ?? []) as Array<Pick<FilingJob, "id" | "status" | "filing_type" | "draft_payload" | "flags">>) {
+    if (!ucrDraftFeeIsStale(job)) continue;
+
+    if (job.status === "approved") {
+      const flags = job.flags || [];
+      if (flags.some((f) => f.kind === "ucr_fee_outdated")) continue;
+      const flag = makeFlag(
+        "ucr_fee_outdated",
+        "The UCR fee in this draft came from an outdated fee table. Check the amount against the UCR Plan fee brackets (plan.ucr.gov) before paying.",
+        "high",
+        now,
+      );
+      await updateJob(db, job.id, { flags: [...flags, flag] });
+      await logEvent(db, company.id, job.id, "flags_raised", flag.message);
+      continue;
+    }
+
+    await updateJob(db, job.id, { status: "upcoming", draft_payload: null, flags: [] });
+    await logEvent(
+      db,
+      company.id,
+      job.id,
+      "draft_withdrawn",
+      "UCR draft withdrawn before approval and will be prepared again: its fee came from an outdated table. The new draft uses the published UCR Plan fee brackets.",
+    );
+  }
 }
 
 // --- Data gathering ---

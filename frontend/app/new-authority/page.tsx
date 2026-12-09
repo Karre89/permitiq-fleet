@@ -31,7 +31,7 @@ const deadlines = [
   },
   {
     item: "UCR registration",
-    what: "Unified Carrier Registration — the annual federal fee that funds state safety programs. 0–2 trucks pay $176 for 2026",
+    what: "Unified Carrier Registration — the annual federal fee that funds state safety programs. 0–2 trucks pay $46 for 2026 and $55 for 2027",
     when: "For the current year, before you run; renews every year by Dec 31",
   },
   {

@@ -257,7 +257,7 @@ export const DEADLINE_TYPE_INFO: Record<string, { label: string; shortLabel: str
 };
 
 /**
- * MCS-150 biennial update due date per 49 CFR 390.19(b): due by the last
+ * MCS-150 biennial update due date per 49 CFR 390.19T(b)(2)-(3): due by the last
  * day of the month given by the USDOT number's last digit (1 = January
  * ... 9 = September, 0 = October), in odd-numbered years when the
  * next-to-last digit is odd and even-numbered years when it is even.
