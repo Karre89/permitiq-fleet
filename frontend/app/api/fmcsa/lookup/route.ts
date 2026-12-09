@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isWebKeyError } from "@/lib/fmcsa";
 
 const FMCSA_API_KEY = process.env.FMCSA_API_KEY;
 const FMCSA_BASE_URL = "https://mobile.fmcsa.dot.gov/qc/services/carriers";
@@ -45,6 +46,16 @@ export async function GET(req: NextRequest) {
     );
 
     if (!response.ok) {
+      // FMCSA answers a bad or missing webKey with 404 + "Webkey not found".
+      // Do not tell the customer their USDOT number is wrong in that case.
+      const errBody = await response.json().catch(() => null);
+      if (isWebKeyError(errBody) || response.status === 401 || response.status === 403) {
+        console.error("[fmcsa/lookup] FMCSA rejected FMCSA_API_KEY:", errBody?.content ?? response.status);
+        return NextResponse.json(
+          { error: "FMCSA lookup is temporarily unavailable. Please try again later." },
+          { status: 503 }
+        );
+      }
       if (response.status === 404) {
         return NextResponse.json(
           { error: "No carrier found with that USDOT number" },

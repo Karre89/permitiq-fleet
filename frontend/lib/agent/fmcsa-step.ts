@@ -21,6 +21,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   FMCSA_CONCURRENCY,
   FMCSA_MAX_FETCHES_PER_RUN,
+  FMCSA_REFRESH_DAYS,
   FMCSA_TIMEOUT_MS,
   carrierToRow,
   fetchCarrier,
@@ -126,7 +127,11 @@ export async function loadFmcsaCarriers(
 
   for (const c of withUsdot) {
     const row = latest.get(c.company.id);
-    if (row && row.usdot === c.usdot && fmcsaSnapshotIsFresh(row.fetched_at, now)) {
+    // A good record is reused for FMCSA_REFRESH_DAYS. A "not found" record
+    // is retried after a day, so a corrected USDOT number (or a lookup that
+    // only failed for a reason we did not catch) recovers quickly.
+    const freshDays = row?.ok ? FMCSA_REFRESH_DAYS : 1;
+    if (row && row.usdot === c.usdot && fmcsaSnapshotIsFresh(row.fetched_at, now, freshDays)) {
       summary.reused++;
       const carrier = rowToCarrier(row);
       if (carrier) carriers.set(c.company.id, carrier);
@@ -145,12 +150,22 @@ export async function loadFmcsaCarriers(
     console.warn(`[agent] FMCSA: ${deferred} lookups deferred to the next run (cap ${FMCSA_MAX_FETCHES_PER_RUN}).`);
   }
 
+  let keyRejected: string | null = null;
+
   await mapWithConcurrency(toFetch.slice(0, FMCSA_MAX_FETCHES_PER_RUN), FMCSA_CONCURRENCY, async ({ company, usdot }) => {
+    if (keyRejected) return; // FMCSA rejected the key: stop calling it this run.
     let result: FetchCarrierResult;
     try {
       result = await doFetch(usdot, webKey);
     } catch (err) {
       result = { ok: false, reason: "network", detail: err instanceof Error ? err.message : String(err) };
+    }
+
+    if (!result.ok && result.reason === "bad_key") {
+      // Key problem, not a carrier problem: store nothing, tell no customer.
+      keyRejected = result.detail ?? "key rejected";
+      summary.failed++;
+      return;
     }
 
     if (!result.ok && result.reason !== "not_found") {
@@ -199,6 +214,12 @@ export async function loadFmcsaCarriers(
       await logEvent(db, company.id, null, flag.severity === "high" ? "fmcsa_alert" : "fmcsa_flag", `[${flag.severity}] ${flag.message}`);
     }
   });
+
+  if (keyRejected) {
+    summary.status = "skipped";
+    summary.reason = `FMCSA rejected FMCSA_API_KEY ("${keyRejected}"). Replace the key in Vercel; nothing was stored for the affected companies.`;
+    console.error(`[agent] ${summary.reason}`);
+  }
 
   return { carriers, summary };
 }

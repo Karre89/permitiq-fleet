@@ -5,6 +5,7 @@ import {
   carrierToRow,
   fetchCarrier,
   fmcsaSnapshotIsFresh,
+  isWebKeyError,
   mapWithConcurrency,
   normalizeFmcsaDate,
   normalizeUsdot,
@@ -137,6 +138,26 @@ describe("fetchCarrier (no network: injected fetch)", () => {
       ok: false,
       reason: "not_found",
     });
+  });
+
+  it("maps FMCSA's 'Webkey not found' 404 to bad_key, not not_found", async () => {
+    // Live FMCSA response for a rejected key, captured 2026-12-09.
+    const rejected = fakeFetch({ status: 404, body: { content: "Webkey not found", retrievalDate: "2026-12-09T13:22:57.419+0000" } });
+    expect(await fetchCarrier("3685562", "BAD", { fetchImpl: rejected.impl })).toEqual({
+      ok: false,
+      reason: "bad_key",
+      detail: "Webkey not found",
+    });
+    const missing = fakeFetch({ status: 404, body: { content: "Must provide Webkey" } });
+    expect(await fetchCarrier("1", "", { fetchImpl: missing.impl })).toMatchObject({ ok: false, reason: "bad_key" });
+    expect(await fetchCarrier("1", "K", { fetchImpl: fakeFetch({ status: 401 }).impl })).toMatchObject({ ok: false, reason: "bad_key" });
+  });
+
+  it("isWebKeyError only matches FMCSA's key messages", () => {
+    expect(isWebKeyError({ content: "Webkey not found" })).toBe(true);
+    expect(isWebKeyError({ content: null })).toBe(false);
+    expect(isWebKeyError({ content: { carrier: {} } })).toBe(false);
+    expect(isWebKeyError(null)).toBe(false);
   });
 
   it("maps server errors and bad JSON without throwing", async () => {
