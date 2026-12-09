@@ -22,7 +22,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { sendEmail } from "@/lib/email";
+import { dispatchEmail } from "@/lib/outbox";
 import { generateStandardDeadlines, mcs150DueDateForUsdot } from "@/lib/compliance-deadlines";
 import { fetchSamsaraIfta } from "@/lib/samsara";
 import type { IftaMileageInput } from "@/lib/ifta";
@@ -52,6 +52,8 @@ export interface AgentRunSummary {
   draftsCreated: number;
   emailsSent: number;
   emailsPending: number;
+  /** Drafts saved to the outbox for staff approval (EMAIL_MODE=approve). */
+  draftsQueued: number;
   escalated: number;
   errors: string[];
   timestamp: string;
@@ -469,13 +471,40 @@ async function handleIncomplete(
     jobId: job.id,
     askNumber,
   });
-  const result = await sendEmail({
+  const result = await dispatchEmail(db, {
     kind: "agent",
     to: company.email,
     subject: template.subject,
     html: template.html,
     text: template.text,
+    companyId: company.id,
+    jobId: job.id,
+    meta: { type: "data_request", ask_number: askNumber, missing },
+    dedupeKey: `job:${job.id}:ask:${askNumber}`,
   });
+
+  if (result.queued) {
+    // EMAIL_MODE=approve: saved as a draft for staff approval. The ask
+    // counts only once the draft is approved and sent (lib/outbox.ts).
+    // Stamping last_ask_at keeps the job from being re-assessed for a
+    // new ask every run; the dedupe key prevents duplicate drafts.
+    await updateJob(db, job.id, {
+      status: "data_needed",
+      last_ask_at: now.toISOString(),
+    });
+    if (!result.alreadyQueued) {
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "data_request_drafted",
+        `Data request #${askNumber} drafted and waiting for PermitIQ review before it is sent. Missing: ${missing.join("; ")}.`,
+      );
+      summary.draftsQueued++;
+    }
+    if (job.status === "upcoming") summary.jobsAdvanced++;
+    return;
+  }
 
   if (result.reviewCopySent) {
     // EMAIL_MODE=review: the owner got a review copy; the customer got
@@ -644,6 +673,7 @@ export async function runAgent(db: Db, now: Date = new Date()): Promise<AgentRun
     draftsCreated: 0,
     emailsSent: 0,
     emailsPending: 0,
+    draftsQueued: 0,
     escalated: 0,
     errors: [],
     timestamp: now.toISOString(),

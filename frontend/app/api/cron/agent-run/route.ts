@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { runAgent } from "@/lib/agent/runner";
+import { sendOwnerDigest } from "@/lib/agent/digest";
 
 /**
  * Daily cron job: run the compliance agent.
@@ -25,7 +26,12 @@ export async function GET(req: NextRequest) {
 
   try {
     const summary = await runAgent(supabase, new Date());
-    return NextResponse.json(summary, { status: summary.success ? 200 : 500 });
+    // The digest must never fail the run.
+    const digest = await sendOwnerDigest(supabase, summary).catch((err) => {
+      console.error("[agent] owner digest failed:", err);
+      return { sent: false, reason: "error" };
+    });
+    return NextResponse.json({ ...summary, digest }, { status: summary.success ? 200 : 500 });
   } catch (error: unknown) {
     console.error("Cron agent-run error:", error);
     return NextResponse.json({ error: "Cron job failed" }, { status: 500 });
