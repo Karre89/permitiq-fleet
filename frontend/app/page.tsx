@@ -213,7 +213,7 @@ export default function Home() {
                 step: "4",
                 title: "File or Let Us File",
                 description:
-                  "Use our calculators to file yourself, or tap 'File For Me' and we handle the entire filing for $99. One click, done.",
+                  "Use our calculators to file yourself, or tap 'File For Me' and we handle the filing for a $99 service fee. Government fees, where a filing has one, are passed through at cost.",
               },
             ].map((item, idx) => (
               <div key={idx} className="text-center md:text-left">

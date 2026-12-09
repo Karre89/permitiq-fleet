@@ -66,7 +66,7 @@ const deadlines = [
   },
   {
     item: "MCS-150 update",
-    what: "Your FMCSA registration data must be refreshed on the biennial schedule tied to your DOT number — and new entrants get a safety audit in the first 12 months",
+    what: "Your FMCSA registration data must be refreshed on the biennial schedule tied to your DOT number. There is no government fee: you can file it with FMCSA yourself at no cost. New entrants also get a safety audit in the first 12 months",
     when: "On your DOT-number schedule; audit any time in year one",
   },
 ];

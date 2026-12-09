@@ -30,7 +30,8 @@ UNVERIFIED. Prices are as shown on the cited page on the date above.
 - **Approval.** Customers approve on `/dashboard/agent`. The runner can
   auto-approve when `agent_settings.approval_mode = 'flagged_only'`. No UI sets
   that value, but it conflicts with decision D1 if anyone sets it. Founder
-  decision needed (see section 5).
+  decision needed (see section 5). Resolved 2026-12-09: the auto-approve path
+  was removed; the runner ignores approval_mode.
 - **Plans** (`lib/plans.ts`): Starter $15, Managed $79 ($69 at 6+), Full Service
   $119 ($109 at 6+) per truck per month. File-for-Me $99 per filing. New
   Authority Package $449.

@@ -208,7 +208,7 @@ export default function AgentBoardPage() {
           <h1 className="text-2xl font-bold text-slate-900">Compliance Agent</h1>
           <p className="text-sm text-slate-500">
             Filings the agent is gathering, drafting, and walking to approval.
-            Every filing still gets a human approval and a human portal submission.
+            You approve every filing, and each one is submitted in the portal by a person.
           </p>
         </div>
       </div>
