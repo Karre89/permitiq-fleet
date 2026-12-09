@@ -18,6 +18,7 @@
  */
 
 import type { ComplianceDeadline } from "@/lib/supabase";
+import { ucrRegistrationYearForDueDate } from "./rules";
 import { OPEN_WINDOW_DAYS, type FilingJobType } from "./types";
 
 export interface JobCandidate {
@@ -72,7 +73,10 @@ export function periodForDeadline(filingType: FilingJobType, dueDate: string): s
   if (filingType === "IFTA") return iftaPeriodForDueDate(dueDate).period;
   // One-time filing: one job per company, matching the runner's cleanup.
   if (filingType === "BOC_3") return "initial";
-  // Annual and biennial filings are identified by their due year.
+  // UCR is labelled by registration year: the Dec 31, 2026 deadline is
+  // the 2027 registration (see rules.ts).
+  if (filingType === "UCR") return String(ucrRegistrationYearForDueDate(dueDate));
+  // Other annual and biennial filings are identified by their due year.
   return dueDate.slice(0, 4);
 }
 

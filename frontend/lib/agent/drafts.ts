@@ -20,6 +20,7 @@
 
 import { calculateIftaReturn, type IftaMileageInput, type IftaReturn } from "@/lib/ifta";
 import { calculateUcr } from "@/lib/calculators/ucr-calculator";
+import { UCR_FEE_SOURCE } from "./rules";
 import { makeFlag, type AgentFlag, type FilingJobType } from "./types";
 
 // --- Snapshots the runner gathers from the database ---
@@ -109,7 +110,9 @@ export function assessData(
         missing.push("Vehicle list — no trucks on file for the IRP renewal");
       }
       if (!documentTypes.includes("registration")) {
-        missing.push("A current registration / cab card document in the document hub");
+        missing.push(
+          "Your current IRP cab card, uploaded to the document hub as a registration document with its expiration date (that date is your renewal deadline)",
+        );
       }
       break;
     }
@@ -285,12 +288,19 @@ export function buildDraft(
   };
 
   if (filingType === "UCR") {
+    // UCR periods are registration years (rules.ts); price that year.
+    const registrationYear = /^\d{4}$/.test(period) ? Number(period) : undefined;
     const ucr = calculateUcr({
       fleetSize: data.trucks.length,
       carrierType: "motor_carrier",
+      registrationYear,
+      now,
     });
     payload.computed = {
       engine: "lib/calculators/ucr-calculator.calculateUcr",
+      feeSource: UCR_FEE_SOURCE,
+      registrationYear: ucr.registrationYear,
+      feeScheduleYear: ucr.feeScheduleYear,
       fee: ucr.fee,
       bracket: ucr.bracket,
       fleetSize: data.trucks.length,

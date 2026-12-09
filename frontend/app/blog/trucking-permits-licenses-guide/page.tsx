@@ -55,7 +55,7 @@ export default function TruckingPermitsGuide() {
                 { item: "BOC-3 Process Agent", cost: "$30–$75" },
                 { item: "IFTA License + Decals", cost: "$5–$20" },
                 { item: "IRP Registration", cost: "$500–$3,000+" },
-                { item: "UCR Registration", cost: "$176 (0–2 vehicles)" },
+                { item: "UCR Registration", cost: "$46 for 2026, $55 for 2027 (0–2 vehicles)" },
                 { item: "Insurance (annual)", cost: "$8,000–$15,000" },
                 { item: "Drug/Alcohol Testing Setup", cost: "$150–$300" },
               ].map((item, i) => (
@@ -153,7 +153,7 @@ export default function TruckingPermitsGuide() {
               The Unified Carrier Registration (UCR) is an annual fee paid by motor carriers, brokers, and freight forwarders operating in interstate commerce. It funds state motor carrier safety programs.
             </p>
             <p className="text-sm text-slate-600 leading-relaxed mb-4">
-              Fees are based on fleet size. For 2026, carriers with 0–2 vehicles pay $176. Register online at the UCR plan website. Failure to register can result in fines and out-of-service orders at weigh stations.
+              Fees are based on fleet size. For 2026, carriers with 0–2 vehicles pay $46; for 2027 the fee is $55 (UCR Plan fee table, plan.ucr.gov). Register online at the UCR plan website. Failure to register can result in fines and out-of-service orders at weigh stations.
             </p>
 
             <h2 className="text-xl font-bold text-slate-900 mt-10 mb-4">8. Drug and Alcohol Testing Program (Required)</h2>
