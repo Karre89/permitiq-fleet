@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { stripe, FILE_FOR_ME_PRICE_ID } from "@/lib/stripe";
+import { stripe, retrievePriceWithTiers } from "@/lib/stripe";
+import { selectOneTimePrice, verifyOneTimePrice } from "@/lib/billing";
 
 export async function POST(req: NextRequest) {
   // Auth check
@@ -19,9 +20,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!FILE_FOR_ME_PRICE_ID) {
+  const selection = selectOneTimePrice("file_for_me");
+  if (!selection.ok) {
+    console.error("File-for-Me checkout not configured: STRIPE_PRICE_FILE_FOR_ME is unset");
+    return NextResponse.json({ error: selection.error }, { status: selection.status });
+  }
+
+  // Refuse to charge if the Stripe price is not the lib/plans.ts amount
+  // (for example an env var still pointing at the old $150 price).
+  try {
+    const price = await retrievePriceWithTiers(selection.priceId);
+    const mismatch = verifyOneTimePrice(price, selection.expectedAmountCents);
+    if (mismatch) {
+      console.error(`File-for-Me price ${selection.priceId} does not match plans.ts: ${mismatch}`);
+      return NextResponse.json(
+        { error: "File-For-Me checkout is not set up correctly yet. Nothing was charged. Contact support." },
+        { status: 503 },
+      );
+    }
+  } catch (error: any) {
+    console.error(`File-for-Me price lookup failed:`, error?.message || error);
     return NextResponse.json(
-      { error: "File-for-Me service is not configured yet" },
+      { error: "File-For-Me checkout is not set up correctly yet. Nothing was charged. Contact support." },
       { status: 503 },
     );
   }
@@ -83,7 +103,7 @@ export async function POST(req: NextRequest) {
       customer: customerId,
       mode: "payment",
       payment_method_types: ["card"],
-      line_items: [{ price: FILE_FOR_ME_PRICE_ID, quantity: 1 }],
+      line_items: [{ price: selection.priceId, quantity: 1 }],
       success_url: `${appUrl}/dashboard/filings?file_for_me=success`,
       cancel_url: `${appUrl}/dashboard/filings?file_for_me=cancelled`,
       metadata: {

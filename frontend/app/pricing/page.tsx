@@ -7,19 +7,25 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Shield, ArrowRight, Zap, Users, FileText, Headphones } from "lucide-react";
 import { plans, annualPrice, newAuthorityPackage, fileForMePrice, fileForMeMenu, fileForMeFeeNote } from "@/lib/plans";
+import { getPlan, monthlyPrice, usd, ANNUAL_MONTHS_BILLED, MAX_TRUCKS } from "@/lib/plans";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 /** Page-local presentation per plan slug (data lives in lib/plans.ts). */
 const planStyles: Record<string, { icon: any }> = {
-  starter: { icon: Shield },
+  free: { icon: Shield },
   managed: { icon: FileText },
   full_service: { icon: Headphones },
 };
 
 const cardClass = "bg-night-panel border-night-line text-night-ink shadow-none rounded-md";
 
+const managed = getPlan("managed");
+const fullService = getPlan("full_service");
+/** Worked example used in the FAQ, computed from plans.ts. */
+const EXAMPLE_TRUCKS = 9;
+
 const PricingPage = () => {
-  const [truckCount, setTruckCount] = useState(10);
+  const [truckCount, setTruckCount] = useState(5);
 
   return (
     <div className="min-h-screen bg-night-base text-night-ink">
@@ -30,13 +36,15 @@ const PricingPage = () => {
         <div className="text-center mb-12">
           <Badge className="mb-4 bg-night-panel text-night-ink border-night-line">
             <Zap className="w-3 h-3 mr-1 text-brand" />
-            14-day free trial &bull; No credit card required
+            Free plan &bull; No credit card required
           </Badge>
           <h1 className="font-display text-5xl font-extrabold tracking-tight mb-4 text-night-ink">
-            Compliance agents charge $110-150/truck.
+            Published prices. No sales call.
           </h1>
           <p className="text-xl text-night-mute max-w-2xl mx-auto">
-            Get the same coverage starting at $15/truck/month. Pick how much help you need.
+            Deadline tracking for your whole fleet is free. If you want us to
+            file, Managed starts at {usd(managed.basePrice)}/month for up to{" "}
+            {managed.includedTrucks} trucks.
           </p>
         </div>
 
@@ -47,47 +55,59 @@ const PricingPage = () => {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-brand" />
-                  <span className="font-semibold text-night-ink">Fleet Size Calculator</span>
+                  <span className="font-semibold text-night-ink">Fleet size calculator</span>
                 </div>
                 <span className="text-sm text-night-mute">{truckCount} truck{truckCount !== 1 ? "s" : ""}</span>
               </div>
 
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-night-mute">How many trucks?</span>
-                  <span className="text-2xl font-bold text-night-ink">{truckCount}</span>
+                  <label htmlFor="truck-count" className="text-sm text-night-mute">How many trucks?</label>
+                  <input
+                    id="truck-count"
+                    type="number"
+                    min={1}
+                    max={MAX_TRUCKS}
+                    value={truckCount}
+                    onChange={(e) =>
+                      setTruckCount(Math.min(MAX_TRUCKS, Math.max(1, Math.floor(Number(e.target.value)) || 1)))
+                    }
+                    className="w-24 h-9 rounded-md border border-night-line bg-night-base px-2 text-right text-lg font-bold text-night-ink"
+                  />
                 </div>
                 <input
                   type="range"
-                  value={truckCount}
+                  aria-label="Number of trucks"
+                  value={Math.min(truckCount, 50)}
                   onChange={(e) => setTruckCount(Number(e.target.value))}
                   min={1}
-                  max={200}
+                  max={50}
                   step={1}
                   className="w-full h-2 bg-night-line rounded-md appearance-none cursor-pointer accent-[#FF6A00]"
                 />
                 <div className="flex justify-between mt-1 text-xs text-night-mute">
                   <span>1</span>
-                  <span>50</span>
-                  <span>100</span>
-                  <span>150</span>
-                  <span>200</span>
+                  <span>10</span>
+                  <span>20</span>
+                  <span>30</span>
+                  <span>40</span>
+                  <span>50+</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
-                {plans.map((plan) => {
-                  const monthly =
-                    truckCount *
-                    (truckCount >= 6 ? plan.price6Plus : plan.price);
-                  return (
-                    <div key={plan.slug} className="bg-night-base border border-night-line rounded-md p-3 text-center">
-                      <p className="text-xs text-night-mute font-medium">{plan.name}</p>
-                      <p className="text-xl font-bold text-night-ink">${monthly.toLocaleString()}</p>
-                      <p className="text-xs text-night-mute">/month</p>
-                    </div>
-                  );
-                })}
+                {plans.map((plan) => (
+                  <div key={plan.slug} className="bg-night-base border border-night-line rounded-md p-3 text-center">
+                    <p className="text-xs text-night-mute font-medium">{plan.name}</p>
+                    <p className="text-xl font-bold text-night-ink">{usd(monthlyPrice(plan, truckCount))}</p>
+                    <p className="text-xs text-night-mute">/month</p>
+                    {plan.basePrice > 0 && (
+                      <p className="text-xs text-night-mute mt-1">
+                        or {usd(annualPrice(plan, truckCount))}/year
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
@@ -98,12 +118,11 @@ const PricingPage = () => {
           {plans.map((plan) => {
             const style = planStyles[plan.slug];
             const Icon = style.icon;
-            const monthly =
-              truckCount * (truckCount >= 6 ? plan.price6Plus : plan.price);
+            const isFree = plan.basePrice === 0;
 
             return (
               <Card
-                key={plan.name}
+                key={plan.slug}
                 className={`relative transition-all duration-300 ${cardClass} ${
                   plan.popular ? "border-2 border-brand" : ""
                 }`}
@@ -111,7 +130,7 @@ const PricingPage = () => {
                 {plan.popular && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                     <Badge className="bg-brand text-night-base border-0 font-semibold">
-                      Most Popular
+                      Most popular
                     </Badge>
                   </div>
                 )}
@@ -133,26 +152,27 @@ const PricingPage = () => {
                 <CardContent className="space-y-4">
                   <div>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl font-bold text-night-ink">${plan.price}</span>
-                      <span className="text-night-mute text-sm">/truck/month</span>
+                      <span className="text-4xl font-bold text-night-ink">{usd(plan.basePrice)}</span>
+                      <span className="text-night-mute text-sm">/month</span>
                     </div>
-                    <p className="text-xs text-night-mute mt-1">
-                      {truckCount} trucks = ${monthly.toLocaleString()}/mo
-                    </p>
-                    {plan.price6Plus < plan.price && (
-                      <p className="text-xs text-night-mute">
-                        6+ trucks: ${plan.price6Plus}/truck/month
-                      </p>
+                    {isFree ? (
+                      <p className="text-xs text-night-mute mt-1">Any number of trucks. No credit card.</p>
+                    ) : (
+                      <>
+                        <p className="text-xs text-night-mute mt-1">
+                          Includes up to {plan.includedTrucks} trucks. {usd(plan.extraTruckPrice)}/month
+                          per truck from truck {plan.includedTrucks + 1}.
+                        </p>
+                        <p className="text-xs text-night-mute">
+                          {truckCount} truck{truckCount !== 1 ? "s" : ""} = {usd(monthlyPrice(plan, truckCount))}/month
+                        </p>
+                        <p className="text-xs text-night-mute">
+                          Annual: {usd(plan.basePrice * ANNUAL_MONTHS_BILLED)}/year, plus{" "}
+                          {usd(plan.extraTruckPrice * ANNUAL_MONTHS_BILLED)}/year per extra truck
+                          (pay {ANNUAL_MONTHS_BILLED} months, get 12).
+                        </p>
+                      </>
                     )}
-                    <p className="text-xs text-night-mute">
-                      Annual billing: ${annualPrice(plan).toLocaleString()}/truck/year — 2 months free
-                      {plan.price6Plus < plan.price && (
-                        <>
-                          {" "}
-                          (${annualPrice(plan, true).toLocaleString()}/truck/year at 6+ trucks)
-                        </>
-                      )}
-                    </p>
                   </div>
 
                   <p className="text-sm text-night-mute">{plan.description}</p>
@@ -176,7 +196,7 @@ const PricingPage = () => {
                           : "bg-transparent border border-night-line text-night-ink hover:border-brand hover:text-brand"
                       }`}
                     >
-                      Start Free Trial
+                      {isFree ? "Start free" : "Start free trial"}
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </Link>
@@ -198,7 +218,7 @@ const PricingPage = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-bold text-night-ink">${newAuthorityPackage.price}</span>
+                <span className="text-4xl font-bold text-night-ink">{usd(newAuthorityPackage.price)}</span>
                 <span className="text-night-mute text-sm">one-time</span>
               </div>
               <ul className="space-y-2.5">
@@ -211,8 +231,8 @@ const PricingPage = () => {
               </ul>
               <p className="text-xs text-night-mute leading-relaxed">
                 Government fees (FMCSA, UCR, state) pass through at cost, on
-                their own line — never marked up. After your first 90 days,
-                continue on Managed or Full Service, or step down to Starter.
+                their own line, never marked up. After your first 90 days,
+                continue on Managed or Full Service, or move to the Free plan.
               </p>
             </CardContent>
             <CardFooter>
@@ -251,9 +271,9 @@ const PricingPage = () => {
                 {fileForMeFeeNote}
               </p>
               <p className="text-xs text-night-mute leading-relaxed">
-                Government fees and taxes pass through at cost. And if you
-                subscribe to Managed or Full Service, these filings are
-                included — <strong className="text-night-ink">subscribers never pay per-filing fees, ever.</strong>
+                Government fees and taxes pass through at cost. Managed and
+                Full Service subscribers pay no per-filing fee for filings in
+                their plan (BOC-3 is in Full Service).
               </p>
             </CardContent>
             <CardFooter>
@@ -271,20 +291,20 @@ const PricingPage = () => {
         <div className="max-w-3xl mx-auto mb-10 text-center">
           <p className="text-sm text-night-mute leading-relaxed">
             <strong className="text-night-ink">How the free offer works:</strong>{" "}
-            Your first truck is free forever on every plan — full deadline
-            tracking, no credit card, no trial clock. Paid pricing starts when
-            you add a second truck or choose a done-for-you tier for filing.
-            Every paid plan also starts with a 14-day free trial, so you can
-            watch us file before you pay us to.
+            The Free plan tracks deadlines for every truck in your fleet at no
+            cost, with no credit card and no time limit. You pay only when you
+            want us to file: subscribe to Managed or Full Service, or use
+            File-For-Me at {usd(fileForMePrice)} for a single filing. Managed
+            and Full Service start with a 14-day free trial.
           </p>
         </div>
 
-        {/* Fee clarity — what your subscription covers */}
+        {/* Fee clarity: what your subscription covers */}
         <div className="max-w-3xl mx-auto mb-16">
           <Card className={cardClass}>
             <CardHeader>
               <CardTitle className="text-xl font-display text-night-ink">
-                What your subscription covers — and what it doesn&apos;t
+                What your subscription covers, and what it doesn&apos;t
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-night-mute leading-relaxed">
@@ -295,32 +315,25 @@ const PricingPage = () => {
                 government charges, and we never mark them up.
               </p>
               <p>
-                Government fees — the UCR registration fee, the Form 2290 tax,
-                IRP registration fees, and any IFTA tax your return shows due —
+                Government fees (the UCR registration fee, the Form 2290 tax,
+                IRP registration fees, and any IFTA tax your return shows due)
                 are set by the government and{" "}
                 <strong className="text-night-ink">pass through at cost</strong>,
                 exactly what the agency charges. Before we submit any filing
                 that carries a government fee, you&apos;ll see the amount in
-                your dashboard. No surprises, no padded &ldquo;service&rdquo;
-                line items.
+                your dashboard.
               </p>
               <p>
-                One more thing your subscription never does: charge you per
-                filing. On Managed and Full Service, every filing in your
-                tier is included in the monthly price — IFTA quarters, IRP
-                renewals, UCR, 2290. Traditional agents commonly add $50–$100
-                per filing on top of their monthly fee. We don&apos;t.
-              </p>
-              <p>
-                That&apos;s the same arrangement every traditional compliance
-                agent uses — they just don&apos;t put it on their pricing page.
-                We do.
+                Your subscription does not charge per filing. On Managed and
+                Full Service, every filing in your plan is included in the
+                monthly price: IFTA quarters, IRP renewals, UCR, Form 2290,
+                and MCS-150, plus BOC-3 on Full Service.
               </p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Filing guarantee — our error, our cost */}
+        {/* Filing guarantee: our error, our cost */}
         <div className="max-w-3xl mx-auto mb-16">
           <Card className={cardClass}>
             <CardHeader>
@@ -333,42 +346,14 @@ const PricingPage = () => {
               <p>
                 If a filing we manage is late or incorrect{" "}
                 <strong className="text-night-ink">because of our error</strong>,
-                we cover the resulting penalties and interest — and we correct
+                we cover the resulting penalties and interest, and we correct
                 the filing free.
               </p>
               <p>
                 Your filings are your legal responsibility, and the tax itself
-                is always yours; what we guarantee is our work. If we mess it
-                up, we pay for the mess. Coverage under this guarantee is
-                capped at the amount paid for that filing.
+                is always yours; what we guarantee is our work. Coverage under
+                this guarantee is capped at the amount paid for that filing.
               </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Agent comparison callout */}
-        <div className="max-w-3xl mx-auto mb-16">
-          <Card className={cardClass}>
-            <CardContent className="pt-6 pb-6">
-              <div className="text-center">
-                <h3 className="font-display text-lg font-bold text-night-ink mb-2">
-                  Still paying a compliance agent $110-150/truck/month?
-                </h3>
-                <p className="text-sm text-night-mute mb-4">
-                  A traditional agent&apos;s $110/month is just the base — add roughly $100 every time they file something for you (an IRP renewal, a 2290, a drug test) and the true cost lands near $2,100 per truck, per year. Full Service at $119/truck replaces your agent completely — filings included, no per-filing fees. Managed at $79/truck handles all your filings. Starter at $15/truck gives you the tools to do it yourself in minutes.
-                </p>
-                <div className="flex items-center justify-center gap-6 text-sm">
-                  <div className="text-center">
-                    <p className="font-display text-2xl font-extrabold text-night-mute">$2,100+</p>
-                    <p className="text-night-mute">Agent true cost/truck/year</p>
-                  </div>
-                  <ArrowRight className="h-5 w-5 text-night-mute" />
-                  <div className="text-center">
-                    <p className="font-display text-2xl font-extrabold text-brand">$948</p>
-                    <p className="text-night-mute">Managed/truck/year</p>
-                  </div>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>
@@ -380,14 +365,14 @@ const PricingPage = () => {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              "IFTA/IRP tracking",
-              "Document storage",
+              "Deadline tracking",
               "Expiration alerts",
-              "14-day free trial",
+              "Document storage",
+              "IFTA calculator",
               "FMCSA lookup",
               "Mobile access",
               "SSL encryption",
-              "99.9% uptime",
+              "No contracts",
             ].map((item) => (
               <div key={item} className="flex items-center gap-2 text-sm text-night-ink/85">
                 <Check className="w-4 h-4 text-brand flex-shrink-0" />
@@ -403,11 +388,11 @@ const PricingPage = () => {
           <div className="space-y-6">
             <Card className={cardClass}>
               <CardHeader>
-                <CardTitle className="text-lg font-display text-night-ink">What&apos;s the difference between the three tiers?</CardTitle>
+                <CardTitle className="text-lg font-display text-night-ink">What&apos;s the difference between the three plans?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  <strong>Starter ($15/truck)</strong> gives you the tools to manage compliance yourself &mdash; calculators, deadline alerts, document storage, and ELD sync. <strong>Managed ($79/truck, $69 at 6+ trucks)</strong> means we file your IFTA, IRP, UCR, and 2290 for you — no per-filing fees. <strong>Full Service ($119/truck, $109 at 6+ trucks)</strong> replaces your compliance agent entirely with a dedicated compliance manager and audit defense. New carriers usually start with the one-time $449 New Authority Package, which includes the first 90 days of Managed.
+                  <strong>Free ($0)</strong> tracks every deadline for your whole fleet and gives you the calculators, alerts, document storage, and ELD sync. You file. <strong>Managed ({usd(managed.basePrice)}/month for up to {managed.includedTrucks} trucks, then {usd(managed.extraTruckPrice)}/month per truck)</strong> means we file your IFTA, IRP, UCR, Form 2290, and MCS-150, with no per-filing fees. <strong>Full Service ({usd(fullService.basePrice)}/month for up to {fullService.includedTrucks} trucks, then {usd(fullService.extraTruckPrice)}/month per truck)</strong> adds BOC-3 filing, driver qualification file and drug and alcohol program tracking with reminders, and audit prep. New carriers can start with the one-time {usd(newAuthorityPackage.price)} New Authority Package, which includes the first 90 days of Managed.
                 </p>
               </CardContent>
             </Card>
@@ -429,7 +414,7 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Then we pay for it. If a filing we manage is late or incorrect because of our error, we cover the resulting penalties and interest and correct the filing free. Coverage is capped at the amount paid for that filing. The underlying tax is always the carrier&apos;s — what we guarantee is our work.
+                  Then we pay for it. If a filing we manage is late or incorrect because of our error, we cover the resulting penalties and interest and correct the filing free. Coverage is capped at the amount paid for that filing. The underlying tax is always the carrier&apos;s. What we guarantee is our work.
                 </p>
               </CardContent>
             </Card>
@@ -440,7 +425,7 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Subscribers: never. On Managed and Full Service, every filing in your tier is included in the monthly price. No subscription? File-For-Me handles a single filing for a $99 service fee (government fees at cost, where a filing has one). Traditional agents typically charge $50–$100 per filing for the same work, on top of a monthly fee. The MCS-150 update has no government fee, and you can file it with FMCSA yourself at no cost.
+                  Subscribers: never. On Managed and Full Service, every filing in your tier is included in the monthly price. No subscription? File-For-Me handles a single filing for a {usd(fileForMePrice)} service fee (government fees at cost, where a filing has one). The MCS-150 update has no government fee, and you can file it with FMCSA yourself at no cost.
                 </p>
               </CardContent>
             </Card>
@@ -451,29 +436,29 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Yes — annual billing is pay for 10 months, get 12 (2 months free) on every paid tier: Starter $150/truck/year, Managed $790 (6+ trucks $690), Full Service $1,190 (6+ trucks $1,090).
+                  Yes. Annual billing is pay for {ANNUAL_MONTHS_BILLED} months, get 12. Managed is {usd(managed.basePrice * ANNUAL_MONTHS_BILLED)}/year for up to {managed.includedTrucks} trucks, plus {usd(managed.extraTruckPrice * ANNUAL_MONTHS_BILLED)}/year per extra truck. Full Service is {usd(fullService.basePrice * ANNUAL_MONTHS_BILLED)}/year for up to {fullService.includedTrucks} trucks, plus {usd(fullService.extraTruckPrice * ANNUAL_MONTHS_BILLED)}/year per extra truck.
                 </p>
               </CardContent>
             </Card>
 
             <Card className={cardClass}>
               <CardHeader>
-                <CardTitle className="text-lg font-display text-night-ink">How does per-truck pricing work?</CardTitle>
+                <CardTitle className="text-lg font-display text-night-ink">How does truck pricing work?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  You pay based on the number of active trucks in your fleet. 10 trucks on the Starter plan = $150/month. Your bill adjusts automatically as you add or remove trucks. No fleet size limits on any tier.
+                  Managed and Full Service include up to {managed.includedTrucks} trucks in the base price. Each truck after that adds {usd(managed.extraTruckPrice)}/month on Managed or {usd(fullService.extraTruckPrice)}/month on Full Service. For example, {EXAMPLE_TRUCKS} trucks on Managed is {usd(managed.basePrice)} + {EXAMPLE_TRUCKS - managed.includedTrucks} &times; {usd(managed.extraTruckPrice)} = {usd(monthlyPrice(managed, EXAMPLE_TRUCKS))}/month. You set your truck count when you subscribe. Tell us when your fleet changes and we adjust it. The Free plan has no truck limit.
                 </p>
               </CardContent>
             </Card>
 
             <Card className={cardClass}>
               <CardHeader>
-                <CardTitle className="text-lg font-display text-night-ink">Can I switch tiers?</CardTitle>
+                <CardTitle className="text-lg font-display text-night-ink">Can I switch plans?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Yes. Upgrade or downgrade anytime from your billing page. Changes are prorated. Most carriers start on Starter and move to Managed once they see how much time it saves.
+                  Yes. Upgrade or downgrade from your billing page. Changes are prorated. You can also cancel and move to the Free plan at any time and keep deadline tracking.
                 </p>
               </CardContent>
             </Card>
@@ -484,18 +469,18 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  After your 14-day trial, you&apos;ll be prompted to enter payment information. Your card won&apos;t be charged until the trial ends. You keep all your data regardless of which plan you choose.
+                  Managed and Full Service start with a 14-day free trial. Your card is not charged until the trial ends. If you cancel, you move to the Free plan and keep your data and deadline tracking.
                 </p>
               </CardContent>
             </Card>
 
             <Card className={cardClass}>
               <CardHeader>
-                <CardTitle className="text-lg font-display text-night-ink">How does Managed/Full Service filing work?</CardTitle>
+                <CardTitle className="text-lg font-display text-night-ink">How does Managed and Full Service filing work?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
-                  Your data syncs from Samsara or CSV imports. Our compliance team prepares and submits filings on your behalf before deadlines. You get notified when filings are submitted and can track status in your dashboard. Turnaround is 2-5 business days depending on the filing type.
+                  Your data syncs from Samsara or CSV imports. Our compliance team prepares and submits filings on your behalf before deadlines. You get notified when filings are submitted and can track status in your dashboard.
                 </p>
               </CardContent>
             </Card>
@@ -510,11 +495,11 @@ const PricingPage = () => {
             Ready to simplify your fleet compliance?
           </h2>
           <p className="text-night-mute text-lg mb-8">
-            Stop paying compliance agents $110+/truck. Start your free trial today.
+            Start free. Track every deadline for your fleet at no cost.
           </p>
           <Link href="/register">
             <Button size="lg" className="bg-brand hover:bg-brand-hover text-night-base h-12 px-8 rounded-md shadow-none font-semibold">
-              Start Your Free Trial
+              Start free
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
           </Link>

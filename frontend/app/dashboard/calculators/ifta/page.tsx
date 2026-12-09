@@ -48,6 +48,7 @@ import {
   Plug,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { fileForMePrice, usd } from "@/lib/plans";
 
 export default function IftaCalculatorPage() {
   const router = useRouter();
@@ -566,7 +567,7 @@ export default function IftaCalculatorPage() {
                   <Download className="h-4 w-4 mr-1" /> Download PDF
                 </Button>
                 <Button onClick={handleFileForMe} size="sm" className="shadow-lg">
-                  <FileText className="h-4 w-4 mr-1" /> File For Me — $150
+                  <FileText className="h-4 w-4 mr-1" /> File For Me ({usd(fileForMePrice)})
                 </Button>
               </div>
             </div>

@@ -39,6 +39,7 @@ import {
   Scale,
   Ruler,
 } from 'lucide-react';
+import { fileForMePrice, usd } from "@/lib/plans";
 
 export default function LoadAxleCalculatorPage() {
   const { toast } = useToast();
@@ -395,7 +396,7 @@ export default function LoadAxleCalculatorPage() {
                       ) : (
                         <FileText className="h-5 w-5 mr-2" />
                       )}
-                      PermitIQ Handles This — $150
+                      PermitIQ Handles This ({usd(fileForMePrice)} + state fees)
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
                     <p className="text-xs text-center text-slate-500 mt-2">
@@ -630,7 +631,7 @@ export default function LoadAxleCalculatorPage() {
                                 ) : (
                                   <FileText className="h-3 w-3 mr-1" />
                                 )}
-                                File {sr.state} Permits — $150
+                                File {sr.state} Permits ({usd(fileForMePrice)} + state fees)
                               </Button>
                             </div>
                           )}

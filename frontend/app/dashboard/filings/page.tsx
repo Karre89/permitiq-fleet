@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/dialog";
 import { ComplianceTooltip } from "@/components/compliance-tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { fileForMePrice, usd } from "@/lib/plans";
 
 export default function FilingsPage() {
   const { user } = useAuth();
@@ -595,7 +596,7 @@ export default function FilingsPage() {
                               className="text-indigo-600 focus:text-indigo-700"
                             >
                               <Sparkles className="mr-2 h-4 w-4" />
-                              File For Me — $150
+                              File For Me ({usd(fileForMePrice)})
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
@@ -663,8 +664,11 @@ export default function FilingsPage() {
               </div>
               <div className="flex items-center justify-between p-4 rounded-lg bg-indigo-50 border border-indigo-200">
                 <span className="font-medium text-indigo-900">Service Fee</span>
-                <span className="text-2xl font-bold text-indigo-900">$150</span>
+                <span className="text-2xl font-bold text-indigo-900">{usd(fileForMePrice)}</span>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Government fees and taxes, where a filing has one, are separate and passed through at cost.
+              </p>
               <p className="text-xs text-muted-foreground">
                 By requesting this service, you authorize our team to file on your behalf.
                 You remain responsible for verifying the filing is completed correctly.

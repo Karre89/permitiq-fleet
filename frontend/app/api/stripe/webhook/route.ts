@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { stripe, PLAN_TIER_MAP } from "@/lib/stripe";
+import { fileForMePrice } from "@/lib/plans";
+
+// Unknown price IDs (old Starter prices, test prices) map to "free".
+// lib/plans.ts resolveTier reads "free", "starter", and legacy values as
+// Free tracking, so nobody loses access.
+function tierForPrice(priceId: string): string {
+  const tier = PLAN_TIER_MAP[priceId];
+  if (!tier) console.warn(`Stripe price ${priceId} is not a known plan price; recording tier "free"`);
+  return tier || "free";
+}
 
 // Supabase admin client (service role key, bypasses RLS). Created per request,
 // not at module load, so `next build` does not need the secret to collect page data.
@@ -53,7 +63,7 @@ export async function POST(req: NextRequest) {
             session.subscription as string,
           );
           const priceId = subscription.items.data[0]?.price.id || "";
-          const tier = PLAN_TIER_MAP[priceId] || "starter";
+          const tier = tierForPrice(priceId);
 
           assertOk(
             await supabase
@@ -77,7 +87,8 @@ export async function POST(req: NextRequest) {
               filing_type: session.metadata.filing_type || "general",
               expiration_date: session.metadata.expiration_date || null,
               status: "pending",
-              price_cents: 15000,
+              // What Stripe actually collected; plans.ts price as a fallback.
+              price_cents: session.amount_total ?? fileForMePrice * 100,
               stripe_payment_intent_id: session.payment_intent as string,
               notes: `Paid via Stripe. Session: ${session.id}`,
             }]),
@@ -93,7 +104,7 @@ export async function POST(req: NextRequest) {
         const companyId = subscription.metadata?.company_id;
         if (companyId) {
           const priceId = subscription.items.data[0]?.price.id || "";
-          const tier = PLAN_TIER_MAP[priceId] || "starter";
+          const tier = tierForPrice(priceId);
           const status = subscription.status === "active" || subscription.status === "trialing"
             ? "active"
             : subscription.status;
