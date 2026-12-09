@@ -20,6 +20,8 @@
 
 import { calculateIftaReturn, type IftaMileageInput, type IftaReturn } from "@/lib/ifta";
 import { calculateUcr } from "@/lib/calculators/ucr-calculator";
+import type { FmcsaCarrier } from "@/lib/fmcsa";
+import { ucrFleetSize } from "./fmcsa-rules";
 import { UCR_FEE_SOURCE } from "./rules";
 import { makeFlag, type AgentFlag, type FilingJobType } from "./types";
 
@@ -60,6 +62,20 @@ export interface JobData {
   priorIftaRows: IftaMileageInput[];
   /** Most recent quarter's rows, used as IRP distance records. */
   distanceRows: IftaMileageInput[];
+  /**
+   * Latest FMCSA carrier record for the company's USDOT number, when one
+   * has been fetched. Anything FMCSA gives us is never asked of the
+   * carrier again.
+   */
+  fmcsa?: FmcsaCarrier | null;
+}
+
+function fmcsaHasAddress(fmcsa: FmcsaCarrier | null | undefined): boolean {
+  return Boolean(fmcsa?.address.street && fmcsa.address.city && fmcsa.address.state);
+}
+
+function fmcsaPowerUnits(fmcsa: FmcsaCarrier | null | undefined): number {
+  return fmcsa?.powerUnits && fmcsa.powerUnits > 0 ? fmcsa.powerUnits : 0;
 }
 
 // --- Assessment ---
@@ -100,7 +116,8 @@ export function assessData(
       break;
     }
     case "UCR": {
-      if (trucks.length === 0) {
+      // FMCSA's power-unit count prices the fee when no trucks are on file.
+      if (trucks.length === 0 && fmcsaPowerUnits(data.fmcsa) === 0) {
         missing.push("Fleet size — no trucks on file to price the UCR fee");
       }
       break;
@@ -118,12 +135,16 @@ export function assessData(
     }
     case "MCS_150": {
       if (!company.usdot_number) missing.push("USDOT number on the company profile");
-      if (!company.address) missing.push("Business address on the company profile");
+      if (!company.address && !fmcsaHasAddress(data.fmcsa)) {
+        missing.push("Business address on the company profile");
+      }
       break;
     }
     case "BOC_3": {
       if (!company.usdot_number) missing.push("USDOT number on the company profile");
-      if (!company.address) missing.push("Business address on the company profile");
+      if (!company.address && !fmcsaHasAddress(data.fmcsa)) {
+        missing.push("Business address on the company profile");
+      }
       break;
     }
   }
@@ -286,12 +307,30 @@ export function buildDraft(
     truckCount: data.trucks.length,
     checklist: CHECKLISTS[filingType],
   };
+  const flags: AgentFlag[] = [];
+
+  if (data.fmcsa) {
+    // What FMCSA has on record, for the person filing to compare.
+    payload.fmcsa = {
+      source: "FMCSA QCMobile carrier record",
+      legalName: data.fmcsa.legalName,
+      dbaName: data.fmcsa.dbaName,
+      operation: data.fmcsa.operationDesc,
+      powerUnits: data.fmcsa.powerUnits,
+      drivers: data.fmcsa.drivers,
+      mcs150Date: data.fmcsa.mcs150Date,
+      mcs150MileageYear: data.fmcsa.mcs150MileageYear,
+      address: data.fmcsa.address,
+    };
+  }
 
   if (filingType === "UCR") {
     // UCR periods are registration years (rules.ts); price that year.
     const registrationYear = /^\d{4}$/.test(period) ? Number(period) : undefined;
+    const size = ucrFleetSize(data.trucks.length, data.fmcsa?.powerUnits, now);
+    if (size.flag) flags.push(size.flag);
     const ucr = calculateUcr({
-      fleetSize: data.trucks.length,
+      fleetSize: size.fleetSize,
       carrierType: "motor_carrier",
       registrationYear,
       now,
@@ -303,7 +342,8 @@ export function buildDraft(
       feeScheduleYear: ucr.feeScheduleYear,
       fee: ucr.fee,
       bracket: ucr.bracket,
-      fleetSize: data.trucks.length,
+      fleetSize: size.fleetSize,
+      fleetSizeSource: size.source,
       warnings: ucr.warnings,
     };
   }
@@ -323,5 +363,5 @@ export function buildDraft(
     ];
   }
 
-  return { payload, flags: [] };
+  return { payload, flags };
 }

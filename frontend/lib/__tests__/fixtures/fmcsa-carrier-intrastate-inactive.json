@@ -1,0 +1,18 @@
+{
+  "_note": "Constructed fixture: intrastate-only carrier, not allowed to operate, inactive common authority, MM/DD/YYYY MCS-150 date, allowToOperate spelling from the FMCSA element list.",
+  "content": {
+    "carrier": {
+      "allowToOperate": "N",
+      "brokerAuthorityStatus": "N",
+      "carrierOperation": { "carrierOperationCode": "C", "carrierOperationDesc": "Intrastate Only (Non-HM)" },
+      "commonAuthorityStatus": "I",
+      "contractAuthorityStatus": "N",
+      "dotNumber": 7654321,
+      "legalName": "LOCAL HAUL INC",
+      "mcs150FormDate": "03/01/2021",
+      "statusCode": "I",
+      "totalDrivers": 1,
+      "totalPowerUnits": 1
+    }
+  }
+}
