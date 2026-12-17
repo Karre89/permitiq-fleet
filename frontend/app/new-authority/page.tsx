@@ -8,7 +8,7 @@ import {
   Headphones,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getPlan } from "@/lib/plans";
+import { getPlan, fileForMePrice } from "@/lib/plans";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
@@ -271,7 +271,7 @@ export default function NewAuthorityPage() {
                 step: "3",
                 title: "File it yourself, or let us file",
                 description:
-                  "Use the calculators and file on your own, or tap File For Me and we handle the filing. On Managed and Full Service, filing is simply what we do — every quarter, every renewal.",
+                  `Use the calculators and file on your own, or tap File For Me and we handle the filing for a $${fileForMePrice} service fee per filing (government fees at cost, where a filing has one). On Managed and Full Service, filing is included: every quarter, every renewal.`,
               },
             ].map((item) => (
               <div key={item.step} className="text-center">

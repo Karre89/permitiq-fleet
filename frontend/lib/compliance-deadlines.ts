@@ -72,6 +72,18 @@ function getNextIftaDueDate(ref?: Date): Date {
   return dueDate;
 }
 
+/**
+ * The next IFTA quarterly return that is due on or after `ref`: which
+ * quarter it covers and its due date. Used by the public site so the
+ * "next IFTA due" banner never goes stale.
+ */
+export function nextIftaFiling(ref: Date = new Date()): { quarter: number; year: number; dueDate: Date } {
+  const due = getNextIftaDueDate(ref);
+  const month = due.getMonth(); // 3 = Apr (Q1), 6 = Jul (Q2), 9 = Oct (Q3), 0 = Jan (Q4 of prior year)
+  if (month === 0) return { quarter: 4, year: due.getFullYear() - 1, dueDate: due };
+  return { quarter: Math.floor(month / 3), year: due.getFullYear(), dueDate: due };
+}
+
 // --- Standard deadline templates ---
 
 export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
@@ -158,11 +170,50 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
   },
 ];
 
+/** YYYY-MM-DD for a Date, using its local calendar day. */
+export function toDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 /**
- * Generate all standard deadlines for a new company.
- * Called when a company first sets up compliance tracking.
+ * Whole calendar days from today to a YYYY-MM-DD due date (negative when
+ * past due). The due date is read as a calendar day, not as UTC
+ * midnight, so US time zones do not count one day short.
  */
-export function generateStandardDeadlines(companyId: string): Array<{
+export function daysUntilDue(dueDate: string, now: Date = new Date()): number {
+  const [y, m, d] = dueDate.slice(0, 10).split("-").map(Number);
+  const due = Date.UTC(y, m - 1, d);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due - today) / (1000 * 60 * 60 * 24));
+}
+
+/** compliance_deadlines status for a due date. */
+export function statusForDueDate(dueDate: string, now: Date = new Date()): "upcoming" | "due_soon" | "overdue" {
+  const days = daysUntilDue(dueDate, now);
+  if (days < 0) return "overdue";
+  if (days <= 14) return "due_soon";
+  return "upcoming";
+}
+
+/**
+ * Types seeded automatically for a new company. BOC-3 is one-time, and
+ * the drug and alcohol program has no single federal due date, so
+ * neither gets an invented date; both can still be added by hand.
+ */
+const AUTO_SEEDED_TYPES = new Set(["ifta", "irp", "ucr", "2290", "mcs150"]);
+
+/**
+ * Generate the standard deadlines for a new company.
+ * MCS-150 uses the date derived from the USDOT number (49 CFR 390.19T);
+ * without a USDOT number it is left out rather than given a guessed date.
+ */
+export function generateStandardDeadlines(
+  companyId: string,
+  opts: { usdot?: string | null; now?: Date } = {},
+): Array<{
   company_id: string;
   deadline_type: string;
   title: string;
@@ -171,26 +222,26 @@ export function generateStandardDeadlines(companyId: string): Array<{
   recurrence: string;
   status: string;
 }> {
-  const now = new Date();
+  const now = opts.now ?? new Date();
+  const mcs150Due = mcs150DueDateForUsdot(opts.usdot, now);
 
   return DEADLINE_TEMPLATES
-    .filter(t => t.type !== "boc3") // Skip one-time filings in auto-generation
+    .filter(t => AUTO_SEEDED_TYPES.has(t.type))
+    .filter(t => t.type !== "mcs150" || mcs150Due !== null)
     .map(template => {
-      const dueDate = template.getNextDueDate(now);
-      const daysUntil = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-      let status = "upcoming";
-      if (daysUntil <= 0) status = "overdue";
-      else if (daysUntil <= 14) status = "due_soon";
+      // mcs150DueDateForUsdot returns a UTC date; the templates return local dates.
+      const dueDate = template.type === "mcs150" && mcs150Due
+        ? mcs150Due.toISOString().slice(0, 10)
+        : toDateKey(template.getNextDueDate(now));
 
       return {
         company_id: companyId,
         deadline_type: template.type,
         title: template.title,
         description: template.description,
-        due_date: dueDate.toISOString().split("T")[0],
+        due_date: dueDate,
         recurrence: template.recurrence,
-        status,
+        status: statusForDueDate(dueDate, now),
       };
     });
 }
@@ -202,22 +253,22 @@ export function getNextRecurrence(deadlineType: string, currentDueDate: string):
   const template = DEADLINE_TEMPLATES.find(t => t.type === deadlineType);
   if (!template || template.recurrence === "one_time") return null;
 
-  const current = new Date(currentDueDate);
+  // Read the due date as a local calendar day (not UTC midnight).
+  const [y, m, d] = currentDueDate.slice(0, 10).split("-").map(Number);
+  const current = new Date(y, m - 1, d);
 
   if (template.recurrence === "quarterly") {
     // Move to next quarter
-    const nextRef = new Date(current.getTime() + 1000 * 60 * 60 * 24); // day after due
-    return template.getNextDueDate(nextRef).toISOString().split("T")[0];
+    const nextRef = new Date(y, m - 1, d + 1); // day after due
+    return toDateKey(template.getNextDueDate(nextRef));
   }
 
   if (template.recurrence === "annual") {
-    return new Date(current.getFullYear() + 1, current.getMonth(), current.getDate())
-      .toISOString().split("T")[0];
+    return toDateKey(new Date(current.getFullYear() + 1, current.getMonth(), current.getDate()));
   }
 
   if (template.recurrence === "biennial") {
-    return new Date(current.getFullYear() + 2, current.getMonth(), current.getDate())
-      .toISOString().split("T")[0];
+    return toDateKey(new Date(current.getFullYear() + 2, current.getMonth(), current.getDate()));
   }
 
   return null;
@@ -226,16 +277,12 @@ export function getNextRecurrence(deadlineType: string, currentDueDate: string):
 /**
  * Priority label and color based on days remaining
  */
-export function getDeadlinePriority(dueDate: string): {
+export function getDeadlinePriority(dueDate: string, now: Date = new Date()): {
   label: string;
   color: string;
   daysRemaining: number;
 } {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const due = new Date(dueDate);
-  due.setHours(0, 0, 0, 0);
-  const daysRemaining = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const daysRemaining = daysUntilDue(dueDate, now);
 
   if (daysRemaining < 0) return { label: "Overdue", color: "red", daysRemaining };
   if (daysRemaining <= 7) return { label: "Urgent", color: "red", daysRemaining };

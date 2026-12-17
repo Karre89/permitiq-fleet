@@ -34,17 +34,29 @@ import { PlanBanner } from "@/components/plan-banner";
 import { ComplianceChart } from "@/components/compliance-chart";
 import { FleetComplianceScore } from "@/components/fleet-compliance-score";
 import type { Truck as TruckType, Document as DocType } from "@/lib/supabase";
+import { DEADLINE_TYPE_INFO, daysUntilDue } from "@/lib/compliance-deadlines";
+
+/**
+ * One open obligation shown on the dashboard: a compliance deadline, or a
+ * tracked filing with an expiration date that no deadline already covers.
+ * Every widget on this page reads this one list, so they cannot disagree.
+ */
+interface Obligation {
+  id: string;
+  label: string;
+  dueDate: string; // YYYY-MM-DD
+  days: number; // calendar days until due; negative when overdue
+  href: string;
+}
 
 interface DashboardStats {
-  total_filings: number;
-  expiring_soon: number;
-  expired: number;
+  open_obligations: number;
+  due_soon: number; // due in 0 to 30 days
+  overdue: number;
+  on_track: number; // due in more than 30 days
+  completed: number; // completed deadlines plus filed filings
   total_trucks: number;
   unread_alerts: number;
-  green?: number; // Filed/compliant
-  yellow?: number; // Expiring soon
-  red?: number; // Overdue
-  unknown?: number; // Pending/not yet filed
 }
 
 // Premium KPI Card with micro-interactions and gradients
@@ -150,7 +162,7 @@ const KpiCard = ({
 export default function DashboardPage() {
   const { user } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [recentFilings, setRecentFilings] = useState<Filing[]>([]);
+  const [obligations, setObligations] = useState<Obligation[]>([]);
   const [allFilingsData, setAllFilingsData] = useState<Filing[]>([]);
   const [allTrucks, setAllTrucks] = useState<TruckType[]>([]);
   const [allDocuments, setAllDocuments] = useState<DocType[]>([]);
@@ -163,60 +175,72 @@ export default function DashboardPage() {
     try {
       setLoading(true);
 
-      // Fetch all filings for comprehensive analysis
-      const { data: allFilings, error: filingsError } = await supabase
-        .from("filings")
-        .select("*")
-        .eq("company_id", user.company_id)
-        .order("expiration_date", { ascending: true });
-
-      if (filingsError) throw filingsError;
-
-      const now = new Date();
-      const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-      // Calculate filing categories
-      const expired = (allFilings || []).filter(f => new Date(f.expiration_date) < now);
-      const expiringSoon = (allFilings || []).filter(f => {
-        const expDate = new Date(f.expiration_date);
-        return expDate >= now && expDate <= thirtyDaysFromNow;
-      });
-      const allOverdueAndExpiring = [...expired, ...expiringSoon].slice(0, 10);
-
-      // Get trucks, documents, and alert counts in parallel
-      const [trucksResult, docsResult, alertsCount] = await Promise.all([
+      const [filingsResult, deadlinesResult, trucksResult, docsResult, alertsCount, alertsResult] = await Promise.all([
+        supabase.from("filings").select("*").eq("company_id", user.company_id),
+        supabase
+          .from("compliance_deadlines")
+          .select("id, deadline_type, title, due_date, status, filing_id")
+          .eq("company_id", user.company_id),
         supabase.from("trucks").select("*").eq("company_id", user.company_id).eq("status", "active"),
         supabase.from("documents").select("*").eq("company_id", user.company_id),
         supabase.from("alerts").select("*", { count: "exact", head: true }).eq("company_id", user.company_id).eq("is_read", false),
+        supabase
+          .from("alerts")
+          .select("*")
+          .eq("company_id", user.company_id)
+          .eq("is_read", false)
+          .order("created_at", { ascending: false })
+          .limit(5),
       ]);
 
+      if (filingsResult.error) throw filingsResult.error;
+      if (deadlinesResult.error) throw deadlinesResult.error;
+
+      const allFilings: Filing[] = filingsResult.data || [];
+      const deadlines = deadlinesResult.data || [];
+      const now = new Date();
+
+      const openDeadlines = deadlines.filter(
+        (d) => d.status !== "completed" && d.status !== "dismissed",
+      );
+      // A deadline linked to a filing already represents that filing.
+      const linkedFilingIds = new Set(deadlines.map((d) => d.filing_id).filter(Boolean));
+
+      const list: Obligation[] = [
+        ...openDeadlines.map((d) => ({
+          id: `deadline-${d.id}`,
+          label: DEADLINE_TYPE_INFO[d.deadline_type]?.label ?? d.title,
+          dueDate: d.due_date,
+          days: daysUntilDue(d.due_date, now),
+          href: "/dashboard/deadlines",
+        })),
+        ...allFilings
+          .filter((f) => f.expiration_date && !linkedFilingIds.has(f.id))
+          .map((f) => ({
+            id: `filing-${f.id}`,
+            label: f.filing_type,
+            dueDate: f.expiration_date.slice(0, 10),
+            days: daysUntilDue(f.expiration_date, now),
+            href: `/dashboard/filings/${f.id}`,
+          })),
+      ].sort((x, y) => x.days - y.days);
+
+      setObligations(list);
+      setAllFilingsData(allFilings);
       setAllTrucks(trucksResult.data || []);
       setAllDocuments(docsResult.data || []);
-
-      // Get recent alerts
-      const { data: alerts } = await supabase
-        .from("alerts")
-        .select("*")
-        .eq("company_id", user.company_id)
-        .eq("is_read", false)
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      setAllFilingsData(allFilings || []);
+      setRecentAlerts(alertsResult.data || []);
       setStats({
-        total_filings: allFilings?.length || 0,
-        expiring_soon: expiringSoon.length,
-        expired: expired.length,
+        open_obligations: list.length,
+        due_soon: list.filter((o) => o.days >= 0 && o.days <= 30).length,
+        overdue: list.filter((o) => o.days < 0).length,
+        on_track: list.filter((o) => o.days > 30).length,
+        completed:
+          deadlines.filter((d) => d.status === "completed").length +
+          allFilings.filter((f) => f.status === "filed").length,
         total_trucks: trucksResult.data?.length || 0,
         unread_alerts: alertsCount.count || 0,
-        green: (allFilings || []).filter(f => f.status === "filed").length,
-        yellow: expiringSoon.length,
-        red: expired.length,
-        unknown: (allFilings || []).filter(f => f.status === "pending").length,
       });
-
-      setRecentFilings(allOverdueAndExpiring);
-      setRecentAlerts(alerts || []);
     } catch (err) {
       console.error("Failed to load dashboard data:", err);
     } finally {
@@ -228,14 +252,13 @@ export default function DashboardPage() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // Calculate next due filing
-  const nextDueFiling = useMemo(() => {
-    if (!recentFilings.length) return null;
-    const sorted = [...recentFilings].sort((a, b) =>
-      new Date(a.expiration_date).getTime() - new Date(b.expiration_date).getTime()
-    );
-    return sorted[0];
-  }, [recentFilings]);
+  // Overdue and due within 30 days, soonest first. Feeds the next-due
+  // strip, the 30-day widget, the action table and the greeting.
+  const actionNeeded = useMemo(
+    () => obligations.filter((o) => o.days <= 30),
+    [obligations],
+  );
+  const nextDue = actionNeeded[0] ?? null;
 
   // Fetch real company info from database
   const [companyInfo, setCompanyInfo] = useState<{ name: string; usdot: string; trucks: number } | null>(null);
@@ -259,68 +282,39 @@ export default function DashboardPage() {
     fetchCompany();
   }, [user?.company_id, stats?.total_trucks]);
 
-  // Calculate upcoming deadlines (30 days)
-  const upcomingDeadlines = useMemo(() => {
-    const thirtyDaysFromNow = new Date();
-    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-
-    return recentFilings
-      .filter(f => {
-        const dueDate = new Date(f.expiration_date);
-        return dueDate <= thirtyDaysFromNow;
-      })
-      .sort((a, b) => new Date(a.expiration_date).getTime() - new Date(b.expiration_date).getTime())
-      .slice(0, 5);
-  }, [recentFilings]);
-
-  // Calculate days until expiration
-  const getDaysUntil = (dateStr: string) => {
-    const now = new Date();
-    const target = new Date(dateStr);
-    const diff = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    return diff;
+  const formatDays = (days: number) => {
+    if (days < 0) return `${Math.abs(days)} ${Math.abs(days) === 1 ? "day" : "days"} overdue`;
+    if (days === 0) return "Due today";
+    if (days === 1) return "Due tomorrow";
+    return `Due in ${days} days`;
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString("en-US", {
+    // Read YYYY-MM-DD as a calendar day, not UTC midnight.
+    return new Date(dateStr.slice(0, 10) + "T00:00:00").toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric"
     });
   };
 
-  const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      pending: "secondary",
-      filed: "default",
-      expired: "destructive",
-      expiring_soon: "outline",
-    };
-    return variants[status] || "default";
-  };
-
-  const getPriorityBadgeVariant = (priority: string): "default" | "secondary" | "destructive" | "outline" => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      low: "secondary",
-      medium: "default",
-      high: "outline",
-      critical: "destructive",
-    };
-    return variants[priority] || "default";
-  };
-
   // Personalized greeting
   const getGreeting = () => {
-    const hasExpiring = (stats?.expiring_soon || 0) > 0;
-    const hasOverdue = (stats?.expired || 0) > 0;
+    const name = user?.full_name || "there";
+    const overdue = stats?.overdue || 0;
+    const dueSoon = stats?.due_soon || 0;
+    const plural = (n: number) => (n === 1 ? "deadline" : "deadlines");
 
-    if (hasOverdue) {
-      return `${user?.full_name || "User"}, you have overdue filings that need immediate attention! 🚨`;
+    if (overdue > 0) {
+      return `${name}, you have ${overdue} overdue ${plural(overdue)} that need attention now.`;
     }
-    if (hasExpiring) {
-      return `${user?.full_name || "User"}, you have ${stats?.expiring_soon} filing${stats?.expiring_soon! > 1 ? 's' : ''} expiring soon.`;
+    if (dueSoon > 0) {
+      return `${name}, you have ${dueSoon} ${plural(dueSoon)} due in the next 30 days.`;
     }
-    return `Welcome back, ${user?.full_name || "User"}. Your fleet is fully compliant — 0 deadlines this week 🚛✅`;
+    if ((stats?.open_obligations || 0) === 0) {
+      return `Welcome back, ${name}. No deadlines are tracked yet.`;
+    }
+    return `Welcome back, ${name}. Nothing is due in the next 30 days.`;
   };
 
   if (!user?.company_id) {
@@ -391,7 +385,7 @@ export default function DashboardPage() {
                     <Building className="h-4 w-4 text-white" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-slate-900">{user?.full_name}&apos;s Fleet</p>
+                    <p className="font-semibold text-sm text-slate-900">{companyInfo.name}</p>
                     <p className="text-xs text-slate-600">USDOT {companyInfo.usdot}</p>
                   </div>
                 </div>
@@ -429,32 +423,29 @@ export default function DashboardPage() {
       </motion.div>
 
       {/* Next Due Countdown Strip */}
-      {nextDueFiling && (
-        <Card className={`border-2 ${nextDueFiling.status === 'expired' ? 'border-red-500 bg-red-50' : 'border-orange-500 bg-orange-50'}`}>
+      {nextDue && (
+        <Card className={`border-2 ${nextDue.days < 0 ? 'border-red-500 bg-red-50' : 'border-orange-500 bg-orange-50'}`}>
           <CardContent className="py-4">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-3">
-                {nextDueFiling.status === 'expired' ? (
+                {nextDue.days < 0 ? (
                   <AlertTriangle className="h-6 w-6 text-red-600 animate-pulse" />
                 ) : (
                   <Clock className="h-6 w-6 text-orange-600" />
                 )}
                 <div>
-                  <p className={`font-semibold ${nextDueFiling.status === 'expired' ? 'text-red-900' : 'text-orange-900'}`}>
-                    {nextDueFiling.status === 'expired' ? 'OVERDUE' : 'Next Due'}: {nextDueFiling.filing_type}
+                  <p className={`font-semibold ${nextDue.days < 0 ? 'text-red-900' : 'text-orange-900'}`}>
+                    {nextDue.days < 0 ? 'OVERDUE' : 'Next Due'}: {nextDue.label}
                   </p>
-                  <p className={`text-sm ${nextDueFiling.status === 'expired' ? 'text-red-700' : 'text-orange-700'}`}>
-                    {nextDueFiling.status === 'expired'
-                      ? `Expired ${Math.abs(getDaysUntil(nextDueFiling.expiration_date))} days ago`
-                      : `Due in ${getDaysUntil(nextDueFiling.expiration_date)} days (${formatDate(nextDueFiling.expiration_date)})`
-                    }
+                  <p className={`text-sm ${nextDue.days < 0 ? 'text-red-700' : 'text-orange-700'}`}>
+                    {formatDays(nextDue.days)} ({formatDate(nextDue.dueDate)})
                   </p>
                 </div>
               </div>
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button asChild className={`${nextDueFiling.status === 'expired' ? 'bg-red-600 hover:bg-red-700 glow-red' : 'bg-orange-600 hover:bg-orange-700 glow-orange'} shadow-lg`}>
-                  <Link href={`/dashboard/filings/${nextDueFiling.id}`}>
-                    File Now <ChevronRight className="ml-1 h-4 w-4" />
+                <Button asChild className={`${nextDue.days < 0 ? 'bg-red-600 hover:bg-red-700 glow-red' : 'bg-orange-600 hover:bg-orange-700 glow-orange'} shadow-lg`}>
+                  <Link href={nextDue.href}>
+                    View <ChevronRight className="ml-1 h-4 w-4" />
                   </Link>
                 </Button>
               </motion.div>
@@ -466,28 +457,28 @@ export default function DashboardPage() {
       {/* KPI Cards - Mobile optimized 2x2 grid, desktop 1x4 */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
-          title="Total Filings"
-          value={stats?.total_filings || 0}
+          title="Open Deadlines"
+          value={stats?.open_obligations || 0}
           icon={FileText}
           color="blue"
-          subtitle="All compliance filings"
-          href="/dashboard/filings"
+          subtitle="Deadlines and tracked filings"
+          href="/dashboard/deadlines"
         />
         <KpiCard
-          title="Expiring Soon"
-          value={stats?.expiring_soon || 0}
+          title="Due in 30 Days"
+          value={stats?.due_soon || 0}
           icon={Clock}
           color="yellow"
-          subtitle="Action needed"
-          href="/dashboard/filings?filter=expiring_soon"
+          subtitle="Due in 0 to 30 days"
+          href="/dashboard/deadlines"
         />
         <KpiCard
           title="Overdue"
-          value={stats?.expired || 0}
+          value={stats?.overdue || 0}
           icon={AlertTriangle}
           color="red"
-          subtitle="Immediate attention"
-          href="/dashboard/filings?filter=expired"
+          subtitle="Past the due date"
+          href="/dashboard/deadlines"
         />
         <KpiCard
           title="Active Trucks"
@@ -522,7 +513,7 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          {upcomingDeadlines.length === 0 ? (
+          {actionNeeded.length === 0 ? (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -536,18 +527,22 @@ export default function DashboardPage() {
               >
                 <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto mb-3 drop-shadow-md" />
               </motion.div>
-              <h4 className="text-lg font-bold text-green-900 mb-1 relative z-10">You&apos;re ahead of the game! 🚛</h4>
-              <p className="text-sm text-green-700 relative z-10">No deadlines in the next 30 days — smooth sailing!</p>
+              <h4 className="text-lg font-bold text-green-900 mb-1 relative z-10">Nothing due in the next 30 days</h4>
+              <p className="text-sm text-green-700 relative z-10">
+                {(stats?.open_obligations || 0) > 0
+                  ? `Next deadline: ${obligations[0].label}, ${formatDate(obligations[0].dueDate)}.`
+                  : "No deadlines are tracked yet."}
+              </p>
             </motion.div>
           ) : (
             <div className="space-y-3">
-              {upcomingDeadlines.map((filing, idx) => {
-                const days = getDaysUntil(filing.expiration_date);
+              {actionNeeded.slice(0, 5).map((item) => {
+                const days = item.days;
                 const isOverdue = days < 0;
                 const isCritical = days <= 7 && days >= 0;
                 return (
                   <div
-                    key={filing.id}
+                    key={item.id}
                     className="flex items-center gap-3 p-3 rounded-lg border bg-gradient-to-r from-white to-slate-50 hover:to-slate-100 transition-colors"
                   >
                     <div className={`flex items-center justify-center w-16 h-16 rounded-xl ${
@@ -567,14 +562,14 @@ export default function DashboardPage() {
                       </div>
                     </div>
                     <div className="flex-1">
-                      <p className="font-semibold text-sm">{filing.filing_type}</p>
+                      <p className="font-semibold text-sm">{item.label}</p>
                       <p className="text-xs text-muted-foreground">
-                        {formatDate(filing.expiration_date)}
+                        {formatDate(item.dueDate)}
                         {isOverdue && <span className="text-red-600 font-medium ml-1">(Overdue)</span>}
                       </p>
                     </div>
                     <Button variant="ghost" size="sm" asChild>
-                      <Link href={`/dashboard/filings/${filing.id}`}>
+                      <Link href={item.href}>
                         <ChevronRight className="h-4 w-4" />
                       </Link>
                     </Button>
@@ -594,15 +589,15 @@ export default function DashboardPage() {
               <TrendingUp className="h-5 w-5 text-indigo-600" />
               Compliance Overview
             </CardTitle>
-            <CardDescription>Visual breakdown of your fleet&apos;s compliance status</CardDescription>
+            <CardDescription>Open deadlines by due date, plus completed ones</CardDescription>
           </CardHeader>
           <CardContent>
             <ComplianceChart
               data={{
-                compliant: stats.green || 0,
-                expiringSoon: stats.yellow || 0,
-                overdue: stats.red || 0,
-                pending: stats.unknown || 0,
+                onTrack: stats.on_track,
+                dueSoon: stats.due_soon,
+                overdue: stats.overdue,
+                filed: stats.completed,
               }}
             />
           </CardContent>
@@ -618,23 +613,23 @@ export default function DashboardPage() {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   Expiring & Overdue
-                  {(stats?.expiring_soon || 0) + (stats?.expired || 0) > 0 && (
+                  {actionNeeded.length > 0 && (
                     <Badge variant="destructive" className="animate-pulse">
-                      {(stats?.expiring_soon || 0) + (stats?.expired || 0)}
+                      {actionNeeded.length}
                     </Badge>
                   )}
                 </CardTitle>
-                <CardDescription>Filings requiring action</CardDescription>
+                <CardDescription>Overdue or due in the next 30 days</CardDescription>
               </div>
               <Button variant="ghost" size="sm" asChild>
-                <Link href="/dashboard/filings">
+                <Link href="/dashboard/deadlines">
                   View all <ArrowRight className="ml-1 h-4 w-4" />
                 </Link>
               </Button>
             </div>
           </CardHeader>
           <CardContent>
-            {recentFilings.length === 0 ? (
+            {actionNeeded.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -652,9 +647,9 @@ export default function DashboardPage() {
                   <CheckCircle2 className="h-16 w-16 text-green-600 mx-auto mb-4 drop-shadow-lg" />
                 </motion.div>
 
-                <h3 className="text-2xl font-bold text-green-900 mb-2 relative z-10">You&apos;re all clear! 🎉</h3>
+                <h3 className="text-2xl font-bold text-green-900 mb-2 relative z-10">Nothing overdue or due soon</h3>
                 <p className="text-lg text-green-700 mb-4 relative z-10">
-                  No urgent deadlines — you&apos;re crushing compliance!
+                  No deadline is overdue or due in the next 30 days.
                 </p>
 
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="relative z-10">
@@ -668,24 +663,24 @@ export default function DashboardPage() {
               </motion.div>
             ) : (
               <div className="space-y-2">
-                {recentFilings.map((filing) => {
-                  const days = getDaysUntil(filing.expiration_date);
+                {actionNeeded.slice(0, 10).map((item) => {
+                  const days = item.days;
                   const isOverdue = days < 0;
                   return (
                     <div
-                      key={filing.id}
+                      key={item.id}
                       className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
                         isOverdue ? 'border-red-200 bg-red-50 hover:bg-red-100' : 'border-orange-200 bg-orange-50 hover:bg-orange-100'
                       }`}
                     >
                       <div className="flex-1">
-                        <p className="font-semibold text-sm">{filing.filing_type}</p>
+                        <p className="font-semibold text-sm">{item.label}</p>
                         <p className={`text-xs ${isOverdue ? 'text-red-700' : 'text-orange-700'}`}>
-                          {isOverdue ? `Expired ${Math.abs(days)} days ago` : `Due in ${days} days`} • {formatDate(filing.expiration_date)}
+                          {formatDays(days)} • {formatDate(item.dueDate)}
                         </p>
                       </div>
                       <Button variant="ghost" size="sm" asChild className={isOverdue ? 'text-red-700 hover:text-red-900' : 'text-orange-700 hover:text-orange-900'}>
-                        <Link href={`/dashboard/filings/${filing.id}`}>
+                        <Link href={item.href}>
                           Open <ChevronRight className="ml-1 h-3 w-3" />
                         </Link>
                       </Button>
@@ -714,15 +709,15 @@ export default function DashboardPage() {
             <div className="space-y-3">
               {/* Mock activity feed - would come from backend */}
               {/* Dynamic activity based on actual data */}
-              {recentFilings.length > 0 && (
+              {nextDue && (
                 <div className="flex gap-3 items-start">
                   <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                     <FileText className="h-4 w-4 text-blue-600" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium">{recentFilings[0].filing_type} filing tracked</p>
+                    <p className="text-sm font-medium">{nextDue.label} tracked</p>
                     <p className="text-xs text-muted-foreground">
-                      Due {formatDate(recentFilings[0].expiration_date)}
+                      Due {formatDate(nextDue.dueDate)}
                     </p>
                   </div>
                 </div>

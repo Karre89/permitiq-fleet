@@ -69,7 +69,14 @@ export default function DeadlinesPage() {
 
       // If no deadlines exist, seed standard deadlines directly
       if (!data || data.length === 0) {
-        const standardDeadlines = generateStandardDeadlines(user.company_id);
+        const { data: company } = await supabase
+          .from("companies")
+          .select("usdot_number")
+          .eq("id", user.company_id)
+          .maybeSingle();
+        const standardDeadlines = generateStandardDeadlines(user.company_id, {
+          usdot: company?.usdot_number ?? null,
+        });
         const { error: seedError } = await supabase
           .from("compliance_deadlines")
           .insert(standardDeadlines);
@@ -289,7 +296,7 @@ export default function DeadlinesPage() {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center gap-2 text-orange-700 mb-1">
               <AlertTriangle className="h-4 w-4" />
-              <span className="text-sm font-medium">Due This Week</span>
+              <span className="text-sm font-medium">Due in 0 to 7 Days</span>
             </div>
             <p className="text-2xl font-bold text-orange-800">{urgentCount}</p>
           </CardContent>
@@ -298,7 +305,7 @@ export default function DeadlinesPage() {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center gap-2 text-yellow-700 mb-1">
               <Clock className="h-4 w-4" />
-              <span className="text-sm font-medium">Within 30 Days</span>
+              <span className="text-sm font-medium">Due in 8 to 30 Days</span>
             </div>
             <p className="text-2xl font-bold text-yellow-800">{upcomingCount}</p>
           </CardContent>
@@ -307,7 +314,7 @@ export default function DeadlinesPage() {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center gap-2 text-green-700 mb-1">
               <CheckCircle2 className="h-4 w-4" />
-              <span className="text-sm font-medium">On Track</span>
+              <span className="text-sm font-medium">More Than 30 Days</span>
             </div>
             <p className="text-2xl font-bold text-green-800">{onTrackCount}</p>
           </CardContent>

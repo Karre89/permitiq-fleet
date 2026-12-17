@@ -18,7 +18,9 @@ export async function GET(req: NextRequest) {
 
   // Auto-seed standard deadlines on first visit
   if (count === 0) {
-    const standardDeadlines = generateStandardDeadlines(user.company_id);
+    const standardDeadlines = generateStandardDeadlines(user.company_id, {
+      usdot: await companyUsdot(supabase, user.company_id),
+    });
     const { error: seedError } = await supabase
       .from("compliance_deadlines")
       .insert(standardDeadlines);
@@ -214,7 +216,9 @@ async function handleSeed(
   supabase: any,
   user: AuthUser,
 ) {
-  const standardDeadlines = generateStandardDeadlines(user.company_id);
+  const standardDeadlines = generateStandardDeadlines(user.company_id, {
+    usdot: await companyUsdot(supabase, user.company_id),
+  });
 
   // Only insert types that don't already exist
   const { data: existing } = await supabase
@@ -231,6 +235,16 @@ async function handleSeed(
   }
 
   return NextResponse.json({ seeded: toInsert.length });
+}
+
+/** USDOT number for the company, used to date the MCS-150 deadline. */
+async function companyUsdot(supabase: any, companyId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from("companies")
+    .select("usdot_number")
+    .eq("id", companyId)
+    .maybeSingle();
+  return data?.usdot_number ?? null;
 }
 
 // --- Auth helper ---

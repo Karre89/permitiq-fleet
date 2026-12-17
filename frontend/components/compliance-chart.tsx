@@ -1,35 +1,40 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CheckCircle2, AlertCircle, Clock, XCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle, Clock, FileCheck as XCircle } from "lucide-react";
 
 interface ComplianceChartProps {
+  /**
+   * Counts of open obligations (compliance deadlines plus tracked filings)
+   * by how soon they are due. This chart only shows counts; the single
+   * compliance score on the dashboard is the Fleet Compliance Score.
+   */
   data: {
-    compliant: number;
-    expiringSoon: number;
+    onTrack: number;
+    dueSoon: number;
     overdue: number;
-    pending: number;
+    filed: number;
   };
 }
 
 export function ComplianceChart({ data }: ComplianceChartProps) {
-  const total = data.compliant + data.expiringSoon + data.overdue + data.pending;
+  const total = data.onTrack + data.dueSoon + data.overdue + data.filed;
   const safeTotal = total || 1; // Prevent division by zero
 
   const segments = [
     {
-      label: "Compliant",
-      value: data.compliant,
-      percentage: (data.compliant / safeTotal) * 100,
+      label: "Due in more than 30 days",
+      value: data.onTrack,
+      percentage: (data.onTrack / safeTotal) * 100,
       color: "bg-green-500",
       gradient: "from-green-400 to-green-600",
       icon: CheckCircle2,
       textColor: "text-green-700",
     },
     {
-      label: "Expiring Soon",
-      value: data.expiringSoon,
-      percentage: (data.expiringSoon / safeTotal) * 100,
+      label: "Due in 30 days or less",
+      value: data.dueSoon,
+      percentage: (data.dueSoon / safeTotal) * 100,
       color: "bg-yellow-500",
       gradient: "from-yellow-400 to-yellow-600",
       icon: Clock,
@@ -45,15 +50,23 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
       textColor: "text-red-700",
     },
     {
-      label: "Pending",
-      value: data.pending,
-      percentage: (data.pending / safeTotal) * 100,
-      color: "bg-gray-500",
-      gradient: "from-gray-400 to-gray-600",
+      label: "Filed",
+      value: data.filed,
+      percentage: (data.filed / safeTotal) * 100,
+      color: "bg-blue-500",
+      gradient: "from-blue-400 to-blue-600",
       icon: XCircle,
-      textColor: "text-gray-700",
+      textColor: "text-blue-700",
     },
   ];
+
+  if (total === 0) {
+    return (
+      <p className="text-sm text-gray-500 py-6 text-center">
+        No deadlines or filings tracked yet.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -127,72 +140,6 @@ export function ComplianceChart({ data }: ComplianceChartProps) {
         ))}
       </div>
 
-      {/* Compliance Score */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1, duration: 0.5 }}
-        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 p-6 border-2 border-blue-200"
-      >
-        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-200 rounded-full blur-3xl opacity-30 animate-pulse-slow" />
-
-        <div className="relative z-10 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-blue-700 mb-1">
-              Overall Compliance Score
-            </p>
-            <div className="flex items-baseline gap-2">
-              <motion.p
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 1.2, type: "spring", stiffness: 200 }}
-                className="text-4xl font-extrabold text-blue-900"
-              >
-                {total === 0 ? "100" : ((data.compliant / total) * 100).toFixed(0)}%
-              </motion.p>
-              <span className="text-sm text-blue-600">
-                {data.compliant} of {total} compliant
-              </span>
-            </div>
-          </div>
-
-          {/* Mini circular indicator */}
-          <div className="relative">
-            <svg width="80" height="80" className="transform -rotate-90">
-              <circle
-                cx="40"
-                cy="40"
-                r="32"
-                stroke="currentColor"
-                strokeWidth="6"
-                fill="none"
-                className="text-blue-200"
-              />
-              <motion.circle
-                cx="40"
-                cy="40"
-                r="32"
-                stroke="currentColor"
-                strokeWidth="6"
-                fill="none"
-                strokeLinecap="round"
-                className="text-blue-600"
-                initial={{ strokeDashoffset: 200 }}
-                animate={{
-                  strokeDashoffset: 200 - (200 * (data.compliant / safeTotal)),
-                }}
-                transition={{ delay: 1.3, duration: 1.5, ease: "easeOut" }}
-                style={{
-                  strokeDasharray: 200,
-                }}
-              />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <CheckCircle2 className="h-6 w-6 text-blue-600" />
-            </div>
-          </div>
-        </div>
-      </motion.div>
     </div>
   );
 }

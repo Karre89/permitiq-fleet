@@ -23,10 +23,14 @@ export function FleetComplianceScore({
     [trucks, filings, documents],
   );
 
-  const colors = getScoreColor(fleet.overall);
+  // With no trucks there is nothing to score; show a dash, not 100%.
+  const hasScore = fleet.totalTrucks > 0;
+  const colors = hasScore
+    ? getScoreColor(fleet.overall)
+    : { text: "text-gray-400", border: "border-gray-200" };
   const circumference = 2 * Math.PI * 40;
   const strokeOffset =
-    circumference - (circumference * fleet.overall) / 100;
+    circumference - (circumference * (hasScore ? fleet.overall : 0)) / 100;
 
   return (
     <Card className={`shadow-lg ${colors.border} border-2`}>
@@ -68,7 +72,7 @@ export function FleetComplianceScore({
                   transition={{ delay: 0.5, type: "spring", stiffness: 200 }}
                   className={`text-2xl font-extrabold ${colors.text}`}
                 >
-                  {fleet.overall}%
+                  {hasScore ? `${fleet.overall}%` : "--"}
                 </motion.span>
               </div>
             </div>
@@ -84,7 +88,7 @@ export function FleetComplianceScore({
               <p className="text-sm text-gray-600">
                 {fleet.totalTrucks === 0
                   ? "Add trucks to start tracking compliance"
-                  : `Across ${fleet.totalTrucks} active truck${fleet.totalTrucks !== 1 ? "s" : ""}`}
+                  : `Insurance and registration documents across ${fleet.totalTrucks} active truck${fleet.totalTrucks !== 1 ? "s" : ""}`}
               </p>
             </div>
           </div>
