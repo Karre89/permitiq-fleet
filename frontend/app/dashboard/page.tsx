@@ -34,20 +34,7 @@ import { PlanBanner } from "@/components/plan-banner";
 import { ComplianceChart } from "@/components/compliance-chart";
 import { FleetComplianceScore } from "@/components/fleet-compliance-score";
 import type { Truck as TruckType, Document as DocType } from "@/lib/supabase";
-import { DEADLINE_TYPE_INFO, daysUntilDue } from "@/lib/compliance-deadlines";
-
-/**
- * One open obligation shown on the dashboard: a compliance deadline, or a
- * tracked filing with an expiration date that no deadline already covers.
- * Every widget on this page reads this one list, so they cannot disagree.
- */
-interface Obligation {
-  id: string;
-  label: string;
-  dueDate: string; // YYYY-MM-DD
-  days: number; // calendar days until due; negative when overdue
-  href: string;
-}
+import { buildObligations, type Obligation } from "@/lib/obligations";
 
 interface DashboardStats {
   open_obligations: number;
@@ -197,33 +184,8 @@ export default function DashboardPage() {
       if (deadlinesResult.error) throw deadlinesResult.error;
 
       const allFilings: Filing[] = filingsResult.data || [];
-      const deadlines = deadlinesResult.data || [];
-      const now = new Date();
-
-      const openDeadlines = deadlines.filter(
-        (d) => d.status !== "completed" && d.status !== "dismissed",
-      );
-      // A deadline linked to a filing already represents that filing.
-      const linkedFilingIds = new Set(deadlines.map((d) => d.filing_id).filter(Boolean));
-
-      const list: Obligation[] = [
-        ...openDeadlines.map((d) => ({
-          id: `deadline-${d.id}`,
-          label: DEADLINE_TYPE_INFO[d.deadline_type]?.label ?? d.title,
-          dueDate: d.due_date,
-          days: daysUntilDue(d.due_date, now),
-          href: "/dashboard/deadlines",
-        })),
-        ...allFilings
-          .filter((f) => f.expiration_date && !linkedFilingIds.has(f.id))
-          .map((f) => ({
-            id: `filing-${f.id}`,
-            label: f.filing_type,
-            dueDate: f.expiration_date.slice(0, 10),
-            days: daysUntilDue(f.expiration_date, now),
-            href: `/dashboard/filings/${f.id}`,
-          })),
-      ].sort((x, y) => x.days - y.days);
+      const summary = buildObligations(deadlinesResult.data || [], allFilings);
+      const list = summary.list;
 
       setObligations(list);
       setAllFilingsData(allFilings);
@@ -231,13 +193,11 @@ export default function DashboardPage() {
       setAllDocuments(docsResult.data || []);
       setRecentAlerts(alertsResult.data || []);
       setStats({
-        open_obligations: list.length,
-        due_soon: list.filter((o) => o.days >= 0 && o.days <= 30).length,
-        overdue: list.filter((o) => o.days < 0).length,
-        on_track: list.filter((o) => o.days > 30).length,
-        completed:
-          deadlines.filter((d) => d.status === "completed").length +
-          allFilings.filter((f) => f.status === "filed").length,
+        open_obligations: summary.open,
+        due_soon: summary.dueSoon,
+        overdue: summary.overdue,
+        on_track: summary.onTrack,
+        completed: summary.completed,
         total_trucks: trucksResult.data?.length || 0,
         unread_alerts: alertsCount.count || 0,
       });

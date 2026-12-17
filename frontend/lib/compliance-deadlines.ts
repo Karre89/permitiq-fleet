@@ -50,26 +50,29 @@ function getIftaDueDate(quarter: number, year: number): Date {
   }
 }
 
-function getCurrentQuarter(date: Date): { quarter: number; year: number } {
-  const month = date.getMonth(); // 0-indexed
-  if (month < 3) return { quarter: 1, year: date.getFullYear() };
-  if (month < 6) return { quarter: 2, year: date.getFullYear() };
-  if (month < 9) return { quarter: 3, year: date.getFullYear() };
-  return { quarter: 4, year: date.getFullYear() };
+/**
+ * Earliest IFTA return due on or after the calendar day of `ref`, with
+ * the quarter it covers. Due dates are Jan 31 (Q4 of the prior year),
+ * Apr 30 (Q1), Jul 31 (Q2) and Oct 31 (Q3). A return due today counts
+ * as next (compared by calendar day, not time of day).
+ */
+function nextIftaReturn(ref?: Date): { quarter: number; year: number; dueDate: Date } {
+  const now = ref || new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const candidates: { quarter: number; year: number; dueDate: Date }[] = [];
+  for (const year of [now.getFullYear() - 1, now.getFullYear()]) {
+    for (const quarter of [1, 2, 3, 4]) {
+      candidates.push({ quarter, year, dueDate: getIftaDueDate(quarter, year) });
+    }
+  }
+  candidates.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+  // The last candidate (Q4 of this year, due Jan 31 next year) is always
+  // on or after today, so find() never returns undefined.
+  return candidates.find((c) => c.dueDate.getTime() >= today.getTime())!;
 }
 
 function getNextIftaDueDate(ref?: Date): Date {
-  const now = ref || new Date();
-  const { quarter, year } = getCurrentQuarter(now);
-  const dueDate = getIftaDueDate(quarter, year);
-
-  // If we're past the due date for this quarter, get next quarter
-  if (now > dueDate) {
-    const nextQ = quarter === 4 ? 1 : quarter + 1;
-    const nextY = quarter === 4 ? year + 1 : year;
-    return getIftaDueDate(nextQ, nextY);
-  }
-  return dueDate;
+  return nextIftaReturn(ref).dueDate;
 }
 
 /**
@@ -78,10 +81,13 @@ function getNextIftaDueDate(ref?: Date): Date {
  * "next IFTA due" banner never goes stale.
  */
 export function nextIftaFiling(ref: Date = new Date()): { quarter: number; year: number; dueDate: Date } {
-  const due = getNextIftaDueDate(ref);
-  const month = due.getMonth(); // 3 = Apr (Q1), 6 = Jul (Q2), 9 = Oct (Q3), 0 = Jan (Q4 of prior year)
-  if (month === 0) return { quarter: 4, year: due.getFullYear() - 1, dueDate: due };
-  return { quarter: Math.floor(month / 3), year: due.getFullYear(), dueDate: due };
+  return nextIftaReturn(ref);
+}
+
+/** True when the calendar day of `now` is after `day` (time of day ignored). */
+function isPastDay(now: Date, day: Date): boolean {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return today.getTime() > new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
 }
 
 // --- Standard deadline templates ---
@@ -104,7 +110,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 1, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 1, 11, 31) : dec31;
     },
   },
   {
@@ -117,7 +123,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 1, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 1, 11, 31) : dec31;
     },
   },
   {
@@ -130,7 +136,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const aug31 = new Date(year, 7, 31);
-      return now > aug31 ? new Date(year + 1, 7, 31) : aug31;
+      return isPastDay(now, aug31) ? new Date(year + 1, 7, 31) : aug31;
     },
   },
   {
@@ -143,7 +149,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 2, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 2, 11, 31) : dec31;
     },
   },
   {
@@ -165,7 +171,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 1, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 1, 11, 31) : dec31;
     },
   },
 ];

@@ -6,6 +6,7 @@ import {
   getNextRecurrence,
   nextIftaFiling,
   statusForDueDate,
+  toDateKey,
 } from "@/lib/compliance-deadlines";
 
 // Local noon on Dec 17, 2026 (the QA walk date).
@@ -84,5 +85,46 @@ describe("nextIftaFiling", () => {
     expect(next.dueDate.getMonth()).toBe(0);
     expect(next.dueDate.getDate()).toBe(31);
     expect(nextIftaFiling(new Date(2027, 1, 15)).quarter).toBe(1);
+  });
+});
+
+describe("IFTA next due date (banner and seeding)", () => {
+  const due = (y: number, m: number, d: number, h = 12) => {
+    const n = nextIftaFiling(new Date(y, m - 1, d, h));
+    return `${n.year}-Q${n.quarter} ${toDateKey(n.dueDate)}`;
+  };
+
+  it("picks the earliest due date on or after today in each quarter", () => {
+    expect(due(2027, 1, 10)).toBe("2026-Q4 2027-01-31");
+    expect(due(2027, 2, 1)).toBe("2027-Q1 2027-04-30");
+    expect(due(2027, 5, 15)).toBe("2027-Q2 2027-07-31");
+    expect(due(2027, 8, 20)).toBe("2027-Q3 2027-10-31");
+    expect(due(2027, 10, 15)).toBe("2027-Q3 2027-10-31");
+    expect(due(2027, 11, 5)).toBe("2027-Q4 2028-01-31");
+  });
+
+  it("counts the due day itself, at any time of day", () => {
+    expect(due(2027, 1, 31, 23)).toBe("2026-Q4 2027-01-31");
+    expect(due(2027, 4, 30, 23)).toBe("2027-Q1 2027-04-30");
+    expect(due(2027, 7, 31, 23)).toBe("2027-Q2 2027-07-31");
+    expect(due(2027, 10, 31, 23)).toBe("2027-Q3 2027-10-31");
+  });
+
+  it("moves on the day after each due date", () => {
+    expect(due(2027, 2, 1, 0)).toBe("2027-Q1 2027-04-30");
+    expect(due(2027, 5, 1, 0)).toBe("2027-Q2 2027-07-31");
+    expect(due(2027, 8, 1, 0)).toBe("2027-Q3 2027-10-31");
+    expect(due(2027, 11, 1, 0)).toBe("2027-Q4 2028-01-31");
+  });
+
+  it("seeding uses the same date", () => {
+    const rows = generateStandardDeadlines("c1", { usdot: "1234567", now: new Date(2027, 9, 15, 12) });
+    expect(rows.find((r) => r.deadline_type === "ifta")?.due_date).toBe("2027-10-31");
+  });
+
+  it("annual templates keep the due day itself", () => {
+    const rows = generateStandardDeadlines("c1", { usdot: "1234567", now: new Date(2026, 11, 31, 18) });
+    expect(rows.find((r) => r.deadline_type === "irp")?.due_date).toBe("2026-12-31");
+    expect(rows.find((r) => r.deadline_type === "ucr")?.status).toBe("due_soon");
   });
 });
