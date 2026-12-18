@@ -524,7 +524,7 @@ export default function NewAuthorityPage() {
           <p className="text-sm text-night-mute mb-6 max-w-lg mx-auto leading-relaxed">
             {ifta.quarterClosed
               ? `${ifta.label} has closed. Its IFTA return is due ${ifta.due}.`
-              : `${ifta.label} ends ${ifta.quarterEnd}. Its IFTA return is due ${ifta.due}.`}
+              : `${ifta.label} ends ${ifta.quarterEnd}. Its IFTA return is due ${ifta.due}.`}{" "}
             The carriers who get fined in their first year aren&apos;t careless
             — they&apos;re busy driving while ten deadlines quietly expire.
           </p>
