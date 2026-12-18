@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
+import { nextIftaFiling } from "@/lib/compliance-deadlines";
+
+// Rebuild daily so the "next IFTA due" banner tracks the calendar.
+export const revalidate = 86400;
 
 /**
  * Homepage — round four, Operator-grade redesign.
@@ -21,6 +25,8 @@ import { ChecklistCaptureBox } from "@/components/lead-capture";
  * guarantee band uses the /pricing guarantee wording verbatim).
  */
 export default function Home() {
+  const ifta = nextIftaFiling();
+  const iftaDue = ifta.dueDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   return (
     <div className="min-h-screen bg-night-base text-night-ink">
       <SiteHeader />
@@ -38,7 +44,7 @@ export default function Home() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-night-base/60 border border-white/15 text-xs font-medium text-night-ink mb-6">
               <span className="w-1.5 h-1.5 bg-brand rounded-full animate-pulse" />
-              Q1 2026 IFTA Filing Due April 30
+              Q{ifta.quarter} {ifta.year} IFTA Filing Due {iftaDue}
             </div>
             <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-5 leading-[1.05]">
               Stop Chasing Permits.
@@ -310,17 +316,17 @@ export default function Home() {
                 href="mailto:support@permitiqfleet.com"
                 className="flex items-center gap-3 p-4 bg-night-base rounded-md border border-night-line hover:border-brand transition-colors"
               >
-                <Mail className="w-5 h-5 text-brand" />
-                <span className="text-sm text-night-ink">
+                <Mail className="w-5 h-5 text-brand flex-shrink-0" />
+                <span className="text-sm text-night-ink min-w-0 break-all">
                   support@permitiqfleet.com
                 </span>
               </a>
-              <Link href="/register" className="block">
+              <a href="mailto:support@permitiqfleet.com?subject=Book%20a%20call" className="block">
                 <Button className="w-full bg-brand hover:bg-brand-hover text-night-base text-sm h-10 font-semibold rounded-md shadow-none">
                   <Phone className="w-4 h-4 mr-2" />
                   Book a call
                 </Button>
-              </Link>
+              </a>
               <p className="text-xs text-night-mute leading-relaxed">
                 PermitIQ is new, and we&apos;d rather earn reviews than print
                 them. When our carriers give us words we can stand behind,

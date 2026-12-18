@@ -3,13 +3,20 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// Production builds fail in next.config.js when these are missing. Preview
+// builds may not have them (they are set for Production only), so log
+// instead of throwing: public pages still build and render, and any
+// Supabase call fails visibly with this message.
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Missing Supabase environment variables. Please check your .env.local file.'
+  console.error(
+    'Missing Supabase environment variables (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY). Sign-in and data will not work in this build.'
   );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(
+  supabaseUrl || 'https://missing-supabase-env.invalid',
+  supabaseAnonKey || 'missing-anon-key',
+  {
   auth: {
     persistSession: true,
     autoRefreshToken: true,

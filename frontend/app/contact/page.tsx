@@ -30,7 +30,7 @@ export default function ContactPage() {
             </div>
             <h3 className="text-sm font-semibold text-slate-900 mb-1">Email</h3>
             <p className="text-xs text-slate-500 mb-3">For general questions and support</p>
-            <a href="mailto:support@permitiqfleet.com" className="text-sm font-medium text-brand-deep hover:text-orange-800">
+            <a href="mailto:support@permitiqfleet.com" className="text-sm font-medium text-brand-deep hover:text-orange-800 break-all">
               support@permitiqfleet.com
             </a>
           </div>
@@ -50,7 +50,7 @@ export default function ContactPage() {
             </div>
             <h3 className="text-sm font-semibold text-slate-900 mb-1">Partnerships</h3>
             <p className="text-xs text-slate-500 mb-3">For business and integration inquiries</p>
-            <a href="mailto:partnerships@permitiqfleet.com" className="text-sm font-medium text-brand-deep hover:text-orange-800">
+            <a href="mailto:partnerships@permitiqfleet.com" className="text-sm font-medium text-brand-deep hover:text-orange-800 break-all">
               partnerships@permitiqfleet.com
             </a>
           </div>

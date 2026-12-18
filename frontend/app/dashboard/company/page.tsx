@@ -38,6 +38,15 @@ export default function CompanyPage() {
   const [dotLookupLoading, setDotLookupLoading] = useState(false);
   const [dotLookupError, setDotLookupError] = useState<string | null>(null);
 
+  /** Checks the database rules up front so users never see a raw Postgres error. */
+  const validateForm = (): string | null => {
+    if (!formData.name?.trim()) return "Company name is required.";
+    const dot = formData.usdot_number?.trim() || "";
+    if (!dot) return "USDOT number is required.";
+    if (!/^\d{1,8}$/.test(dot)) return "USDOT number must be 1 to 8 digits.";
+    return null;
+  };
+
   // FMCSA Carrier Lookup by DOT number
   const handleDotLookup = async () => {
     const dot = formData.usdot_number?.trim();
@@ -114,6 +123,11 @@ export default function CompanyPage() {
 
   const handleCreateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
+    const invalid = validateForm();
+    if (invalid) {
+      toast({ variant: "destructive", title: "Failed to create company", description: invalid });
+      return;
+    }
     try {
       setSaving(true);
 
@@ -153,7 +167,7 @@ export default function CompanyPage() {
       toast({
         variant: "destructive",
         title: "Failed to create company",
-        description: err.message || "An error occurred",
+        description: friendlyCompanyError(err),
       });
     } finally {
       setSaving(false);
@@ -162,6 +176,11 @@ export default function CompanyPage() {
 
   const handleUpdateCompany = async (e: React.FormEvent) => {
     e.preventDefault();
+    const invalid = validateForm();
+    if (invalid) {
+      toast({ variant: "destructive", title: "Failed to update company", description: invalid });
+      return;
+    }
     try {
       setSaving(true);
 
@@ -184,7 +203,7 @@ export default function CompanyPage() {
       toast({
         variant: "destructive",
         title: "Failed to update company",
-        description: err.message || "An error occurred",
+        description: friendlyCompanyError(err),
       });
     } finally {
       setSaving(false);
@@ -339,12 +358,18 @@ export default function CompanyPage() {
                 <Separator />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="usdot">USDOT Number</Label>
+                    <Label htmlFor="usdot">
+                      USDOT Number <span className="text-red-500">*</span>
+                    </Label>
                     <div className="flex gap-2">
                       <Input
                         id="usdot"
                         type="text"
                         placeholder="1234567"
+                        required
+                        inputMode="numeric"
+                        pattern="\d{1,8}"
+                        title="USDOT number, 1 to 8 digits"
                         value={formData.usdot_number || ""}
                         onChange={(e) => {
                           setFormData({ ...formData, usdot_number: e.target.value });
@@ -542,9 +567,7 @@ export default function CompanyPage() {
                   Address
                 </dt>
                 <dd className="text-sm font-semibold">
-                  {company.address && company.city && company.state && company.zip_code
-                    ? `${company.address}, ${company.city}, ${company.state} ${company.zip_code}`
-                    : "—"}
+                  {formatAddress(company)}
                 </dd>
               </div>
             </dl>
@@ -606,5 +629,28 @@ export default function CompanyPage() {
   );
 }
 
+/** Show whatever address parts are on file (for example "Kent, WA"). */
+function formatAddress(c: Partial<Company>): string {
+  const cityState = [c.city, c.state].filter(Boolean).join(", ");
+  const line = [c.address, [cityState, c.zip_code].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(", ");
+  return line || "—";
+}
 
-
+/** Map database errors to plain messages. */
+function friendlyCompanyError(err: any): string {
+  const msg: string = err?.message || "";
+  if (err?.code === "23502" || /not-null/i.test(msg)) {
+    if (/usdot/i.test(msg)) return "USDOT number is required.";
+    if (/name/i.test(msg)) return "Company name is required.";
+    return "A required field is missing.";
+  }
+  if (err?.code === "23505" || /already belong/i.test(msg)) {
+    return /already belong/i.test(msg)
+      ? "Your account is already linked to a company."
+      : "A company with these details already exists.";
+  }
+  if (err?.code === "42501") return "Please sign in again and retry.";
+  return "Something went wrong saving your company. Please try again.";
+}

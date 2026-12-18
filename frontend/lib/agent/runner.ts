@@ -32,7 +32,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dispatchEmail } from "@/lib/outbox";
-import { generateStandardDeadlines, mcs150DueDateForUsdot } from "@/lib/compliance-deadlines";
+import { generateStandardDeadlines } from "@/lib/compliance-deadlines";
 import { fetchSamsaraIfta } from "@/lib/samsara";
 import type { IftaMileageInput } from "@/lib/ifta";
 import { candidateFromDeadline, parseIftaPeriod, periodForDeadline, priorIftaPeriod } from "./generate";
@@ -201,18 +201,7 @@ async function ensureStandardDeadlines(db: Db, company: CompanySnapshot): Promis
     .eq("company_id", company.id);
   if (error || (count ?? 0) > 0) return;
 
-  const rows = generateStandardDeadlines(company.id);
-  // The template's MCS-150 date is a Dec 31 placeholder; use the real
-  // date derived from the USDOT number when we have one.
-  const mcs150Due = mcs150DueDateForUsdot(company.usdot_number);
-  if (mcs150Due) {
-    const days = Math.ceil((mcs150Due.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-    for (const row of rows) {
-      if (row.deadline_type !== "mcs150") continue;
-      row.due_date = mcs150Due.toISOString().split("T")[0];
-      row.status = days <= 0 ? "overdue" : days <= 14 ? "due_soon" : "upcoming";
-    }
-  }
+  const rows = generateStandardDeadlines(company.id, { usdot: company.usdot_number });
 
   const { error: insertError } = await db
     .from("compliance_deadlines")

@@ -50,26 +50,98 @@ function getIftaDueDate(quarter: number, year: number): Date {
   }
 }
 
-function getCurrentQuarter(date: Date): { quarter: number; year: number } {
-  const month = date.getMonth(); // 0-indexed
-  if (month < 3) return { quarter: 1, year: date.getFullYear() };
-  if (month < 6) return { quarter: 2, year: date.getFullYear() };
-  if (month < 9) return { quarter: 3, year: date.getFullYear() };
-  return { quarter: 4, year: date.getFullYear() };
+/**
+ * Earliest IFTA return due on or after the calendar day of `ref`, with
+ * the quarter it covers. Due dates are Jan 31 (Q4 of the prior year),
+ * Apr 30 (Q1), Jul 31 (Q2) and Oct 31 (Q3). A return due today counts
+ * as next (compared by calendar day, not time of day).
+ */
+function nextIftaReturn(ref?: Date): { quarter: number; year: number; dueDate: Date } {
+  const now = ref || new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const candidates: { quarter: number; year: number; dueDate: Date }[] = [];
+  for (const year of [now.getFullYear() - 1, now.getFullYear()]) {
+    for (const quarter of [1, 2, 3, 4]) {
+      candidates.push({ quarter, year, dueDate: getIftaDueDate(quarter, year) });
+    }
+  }
+  candidates.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+  // The last candidate (Q4 of this year, due Jan 31 next year) is always
+  // on or after today, so find() never returns undefined.
+  return candidates.find((c) => c.dueDate.getTime() >= today.getTime())!;
 }
 
 function getNextIftaDueDate(ref?: Date): Date {
-  const now = ref || new Date();
-  const { quarter, year } = getCurrentQuarter(now);
-  const dueDate = getIftaDueDate(quarter, year);
+  return nextIftaReturn(ref).dueDate;
+}
 
-  // If we're past the due date for this quarter, get next quarter
-  if (now > dueDate) {
-    const nextQ = quarter === 4 ? 1 : quarter + 1;
-    const nextY = quarter === 4 ? year + 1 : year;
-    return getIftaDueDate(nextQ, nextY);
+/**
+ * The next IFTA quarterly return that is due on or after `ref`: which
+ * quarter it covers and its due date. Used by the public site so the
+ * "next IFTA due" banner never goes stale.
+ */
+export function nextIftaFiling(ref: Date = new Date()): { quarter: number; year: number; dueDate: Date } {
+  return nextIftaReturn(ref);
+}
+
+const LONG_DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric" };
+const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "long", day: "numeric" };
+
+/** Last day of an IFTA quarter: Mar 31, Jun 30, Sep 30, Dec 31. */
+export function iftaQuarterEnd(quarter: number, year: number): Date {
+  return new Date(year, quarter * 3, 0);
+}
+
+/**
+ * Public-site wording for the next IFTA return, computed from the date so
+ * copy never goes stale. Example on Dec 17, 2026:
+ *   label "Q4 2026", quarterEnd "December 31", due "January 31, 2027",
+ *   quarterClosed false.
+ */
+export function nextIftaCopy(ref: Date = new Date()): {
+  label: string;
+  quarterEnd: string;
+  due: string;
+  quarterClosed: boolean;
+} {
+  const next = nextIftaFiling(ref);
+  const end = iftaQuarterEnd(next.quarter, next.year);
+  return {
+    label: `Q${next.quarter} ${next.year}`,
+    quarterEnd: end.toLocaleDateString("en-US", MONTH_DAY),
+    due: next.dueDate.toLocaleDateString("en-US", LONG_DATE),
+    quarterClosed: isPastDay(ref, end),
+  };
+}
+
+/**
+ * UCR fee for the smallest bracket (0 to 2 power units), by registration
+ * year. Values carried over from the existing site copy; confirm each new
+ * year's fee at ucr.gov before adding it.
+ */
+export const UCR_SMALL_FLEET_FEES: { year: number; fee: number }[] = [
+  { year: 2026, fee: 46 },
+  { year: 2027, fee: 55 },
+];
+
+/**
+ * Fee sentence for the current and later registration years only, so a
+ * past year's fee is never shown as current. Falls back to a pointer to
+ * ucr.gov when no listed year is current.
+ */
+export function ucrSmallFleetFeeText(ref: Date = new Date()): string {
+  const current = UCR_SMALL_FLEET_FEES.filter((f) => f.year >= ref.getFullYear());
+  if (current.length === 0) {
+    return "The fee is set each year by fleet size; ucr.gov lists the current amount";
   }
-  return dueDate;
+  const parts = current.map((f) => `$${f.fee} for ${f.year}`);
+  return `0–2 trucks pay ${parts.join(" and ")}`;
+}
+
+/** True when the calendar day of `now` is after `day` (time of day ignored). */
+function isPastDay(now: Date, day: Date): boolean {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return today.getTime() > new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
 }
 
 // --- Standard deadline templates ---
@@ -92,7 +164,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 1, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 1, 11, 31) : dec31;
     },
   },
   {
@@ -105,7 +177,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 1, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 1, 11, 31) : dec31;
     },
   },
   {
@@ -118,7 +190,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const aug31 = new Date(year, 7, 31);
-      return now > aug31 ? new Date(year + 1, 7, 31) : aug31;
+      return isPastDay(now, aug31) ? new Date(year + 1, 7, 31) : aug31;
     },
   },
   {
@@ -131,7 +203,7 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 2, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 2, 11, 31) : dec31;
     },
   },
   {
@@ -153,16 +225,55 @@ export const DEADLINE_TEMPLATES: DeadlineTemplate[] = [
       const now = ref || new Date();
       const year = now.getFullYear();
       const dec31 = new Date(year, 11, 31);
-      return now > dec31 ? new Date(year + 1, 11, 31) : dec31;
+      return isPastDay(now, dec31) ? new Date(year + 1, 11, 31) : dec31;
     },
   },
 ];
 
+/** YYYY-MM-DD for a Date, using its local calendar day. */
+export function toDateKey(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 /**
- * Generate all standard deadlines for a new company.
- * Called when a company first sets up compliance tracking.
+ * Whole calendar days from today to a YYYY-MM-DD due date (negative when
+ * past due). The due date is read as a calendar day, not as UTC
+ * midnight, so US time zones do not count one day short.
  */
-export function generateStandardDeadlines(companyId: string): Array<{
+export function daysUntilDue(dueDate: string, now: Date = new Date()): number {
+  const [y, m, d] = dueDate.slice(0, 10).split("-").map(Number);
+  const due = Date.UTC(y, m - 1, d);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((due - today) / (1000 * 60 * 60 * 24));
+}
+
+/** compliance_deadlines status for a due date. */
+export function statusForDueDate(dueDate: string, now: Date = new Date()): "upcoming" | "due_soon" | "overdue" {
+  const days = daysUntilDue(dueDate, now);
+  if (days < 0) return "overdue";
+  if (days <= 14) return "due_soon";
+  return "upcoming";
+}
+
+/**
+ * Types seeded automatically for a new company. BOC-3 is one-time, and
+ * the drug and alcohol program has no single federal due date, so
+ * neither gets an invented date; both can still be added by hand.
+ */
+const AUTO_SEEDED_TYPES = new Set(["ifta", "irp", "ucr", "2290", "mcs150"]);
+
+/**
+ * Generate the standard deadlines for a new company.
+ * MCS-150 uses the date derived from the USDOT number (49 CFR 390.19T);
+ * without a USDOT number it is left out rather than given a guessed date.
+ */
+export function generateStandardDeadlines(
+  companyId: string,
+  opts: { usdot?: string | null; now?: Date } = {},
+): Array<{
   company_id: string;
   deadline_type: string;
   title: string;
@@ -171,26 +282,26 @@ export function generateStandardDeadlines(companyId: string): Array<{
   recurrence: string;
   status: string;
 }> {
-  const now = new Date();
+  const now = opts.now ?? new Date();
+  const mcs150Due = mcs150DueDateForUsdot(opts.usdot, now);
 
   return DEADLINE_TEMPLATES
-    .filter(t => t.type !== "boc3") // Skip one-time filings in auto-generation
+    .filter(t => AUTO_SEEDED_TYPES.has(t.type))
+    .filter(t => t.type !== "mcs150" || mcs150Due !== null)
     .map(template => {
-      const dueDate = template.getNextDueDate(now);
-      const daysUntil = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-      let status = "upcoming";
-      if (daysUntil <= 0) status = "overdue";
-      else if (daysUntil <= 14) status = "due_soon";
+      // mcs150DueDateForUsdot returns a UTC date; the templates return local dates.
+      const dueDate = template.type === "mcs150" && mcs150Due
+        ? mcs150Due.toISOString().slice(0, 10)
+        : toDateKey(template.getNextDueDate(now));
 
       return {
         company_id: companyId,
         deadline_type: template.type,
         title: template.title,
         description: template.description,
-        due_date: dueDate.toISOString().split("T")[0],
+        due_date: dueDate,
         recurrence: template.recurrence,
-        status,
+        status: statusForDueDate(dueDate, now),
       };
     });
 }
@@ -202,22 +313,22 @@ export function getNextRecurrence(deadlineType: string, currentDueDate: string):
   const template = DEADLINE_TEMPLATES.find(t => t.type === deadlineType);
   if (!template || template.recurrence === "one_time") return null;
 
-  const current = new Date(currentDueDate);
+  // Read the due date as a local calendar day (not UTC midnight).
+  const [y, m, d] = currentDueDate.slice(0, 10).split("-").map(Number);
+  const current = new Date(y, m - 1, d);
 
   if (template.recurrence === "quarterly") {
     // Move to next quarter
-    const nextRef = new Date(current.getTime() + 1000 * 60 * 60 * 24); // day after due
-    return template.getNextDueDate(nextRef).toISOString().split("T")[0];
+    const nextRef = new Date(y, m - 1, d + 1); // day after due
+    return toDateKey(template.getNextDueDate(nextRef));
   }
 
   if (template.recurrence === "annual") {
-    return new Date(current.getFullYear() + 1, current.getMonth(), current.getDate())
-      .toISOString().split("T")[0];
+    return toDateKey(new Date(current.getFullYear() + 1, current.getMonth(), current.getDate()));
   }
 
   if (template.recurrence === "biennial") {
-    return new Date(current.getFullYear() + 2, current.getMonth(), current.getDate())
-      .toISOString().split("T")[0];
+    return toDateKey(new Date(current.getFullYear() + 2, current.getMonth(), current.getDate()));
   }
 
   return null;
@@ -226,16 +337,12 @@ export function getNextRecurrence(deadlineType: string, currentDueDate: string):
 /**
  * Priority label and color based on days remaining
  */
-export function getDeadlinePriority(dueDate: string): {
+export function getDeadlinePriority(dueDate: string, now: Date = new Date()): {
   label: string;
   color: string;
   daysRemaining: number;
 } {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const due = new Date(dueDate);
-  due.setHours(0, 0, 0, 0);
-  const daysRemaining = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  const daysRemaining = daysUntilDue(dueDate, now);
 
   if (daysRemaining < 0) return { label: "Overdue", color: "red", daysRemaining };
   if (daysRemaining <= 7) return { label: "Urgent", color: "red", daysRemaining };

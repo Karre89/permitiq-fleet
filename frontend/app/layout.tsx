@@ -47,10 +47,15 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
+              // The old cache-first service worker is retired (see public/sw.js).
+              // Remove any registration and its caches; register nothing.
               if ('serviceWorker' in navigator) {
-                window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js');
+                navigator.serviceWorker.getRegistrations().then((regs) => {
+                  regs.forEach((r) => r.unregister());
                 });
+              }
+              if (window.caches && caches.keys) {
+                caches.keys().then((names) => names.forEach((n) => caches.delete(n)));
               }
             `,
           }}
