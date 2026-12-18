@@ -18,6 +18,13 @@ const nextConfig = {
       },
     ],
   },
+  // The retired service worker must always be re-fetched so browsers still
+  // running the old cache-first worker pick up the replacement quickly.
+  async headers() {
+    return [
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },
+    ]
+  },
   // QA walk (Dec 17) reached /dashboard/fleet and /dashboard/calendar and
   // got 404s. Those pages never existed; send them to the real ones.
   async redirects() {
