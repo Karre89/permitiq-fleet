@@ -126,7 +126,7 @@ export default function IFTALateFilingPenalties() {
                 "Gather your fuel receipts and mileage records for the quarter. GPS/ELD data is ideal. If you don't have exact records, use your best estimates based on trip sheets or dispatch logs.",
                 "Calculate your tax using the IFTA formula: total miles ÷ total gallons = fleet MPG, then state miles ÷ fleet MPG = taxable gallons per state.",
                 "Submit through your base jurisdiction's online portal or mail the return. Pay any tax owed at the same time — the interest stops accumulating once you pay.",
-                "Set up reminders for the next deadline so it doesn't happen again. Q1 2026 is due April 30, Q2 is due July 31.",
+                "Set up reminders for the next deadline so it doesn't happen again. IFTA returns are due April 30 (Q1), July 31 (Q2), October 31 (Q3) and January 31 (Q4).",
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-green-500 mt-0.5 shrink-0" />

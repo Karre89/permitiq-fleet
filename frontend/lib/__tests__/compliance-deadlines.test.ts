@@ -4,9 +4,11 @@ import {
   generateStandardDeadlines,
   getDeadlinePriority,
   getNextRecurrence,
+  nextIftaCopy,
   nextIftaFiling,
   statusForDueDate,
   toDateKey,
+  ucrSmallFleetFeeText,
 } from "@/lib/compliance-deadlines";
 
 // Local noon on Dec 17, 2026 (the QA walk date).
@@ -126,5 +128,35 @@ describe("IFTA next due date (banner and seeding)", () => {
     const rows = generateStandardDeadlines("c1", { usdot: "1234567", now: new Date(2026, 11, 31, 18) });
     expect(rows.find((r) => r.deadline_type === "irp")?.due_date).toBe("2026-12-31");
     expect(rows.find((r) => r.deadline_type === "ucr")?.status).toBe("due_soon");
+  });
+});
+
+describe("public-site IFTA and UCR wording", () => {
+  it("names the next return, its quarter end and due date", () => {
+    expect(nextIftaCopy(new Date(2026, 11, 17, 12))).toEqual({
+      label: "Q4 2026",
+      quarterEnd: "December 31",
+      due: "January 31, 2027",
+      quarterClosed: false,
+    });
+  });
+
+  it("says the quarter has closed between quarter end and due date", () => {
+    expect(nextIftaCopy(new Date(2027, 0, 10, 12))).toMatchObject({ label: "Q4 2026", quarterClosed: true });
+  });
+
+  it("moves on after Jan 31", () => {
+    expect(nextIftaCopy(new Date(2027, 1, 1, 9))).toMatchObject({
+      label: "Q1 2027",
+      quarterEnd: "March 31",
+      due: "April 30, 2027",
+      quarterClosed: false,
+    });
+  });
+
+  it("shows only current and later UCR fee years", () => {
+    expect(ucrSmallFleetFeeText(new Date(2026, 11, 17))).toBe("0–2 trucks pay $46 for 2026 and $55 for 2027");
+    expect(ucrSmallFleetFeeText(new Date(2027, 2, 1))).toBe("0–2 trucks pay $55 for 2027");
+    expect(ucrSmallFleetFeeText(new Date(2028, 0, 5))).toContain("ucr.gov");
   });
 });

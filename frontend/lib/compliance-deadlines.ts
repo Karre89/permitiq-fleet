@@ -84,6 +84,60 @@ export function nextIftaFiling(ref: Date = new Date()): { quarter: number; year:
   return nextIftaReturn(ref);
 }
 
+const LONG_DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric" };
+const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "long", day: "numeric" };
+
+/** Last day of an IFTA quarter: Mar 31, Jun 30, Sep 30, Dec 31. */
+export function iftaQuarterEnd(quarter: number, year: number): Date {
+  return new Date(year, quarter * 3, 0);
+}
+
+/**
+ * Public-site wording for the next IFTA return, computed from the date so
+ * copy never goes stale. Example on Dec 17, 2026:
+ *   label "Q4 2026", quarterEnd "December 31", due "January 31, 2027",
+ *   quarterClosed false.
+ */
+export function nextIftaCopy(ref: Date = new Date()): {
+  label: string;
+  quarterEnd: string;
+  due: string;
+  quarterClosed: boolean;
+} {
+  const next = nextIftaFiling(ref);
+  const end = iftaQuarterEnd(next.quarter, next.year);
+  return {
+    label: `Q${next.quarter} ${next.year}`,
+    quarterEnd: end.toLocaleDateString("en-US", MONTH_DAY),
+    due: next.dueDate.toLocaleDateString("en-US", LONG_DATE),
+    quarterClosed: isPastDay(ref, end),
+  };
+}
+
+/**
+ * UCR fee for the smallest bracket (0 to 2 power units), by registration
+ * year. Values carried over from the existing site copy; confirm each new
+ * year's fee at ucr.gov before adding it.
+ */
+export const UCR_SMALL_FLEET_FEES: { year: number; fee: number }[] = [
+  { year: 2026, fee: 46 },
+  { year: 2027, fee: 55 },
+];
+
+/**
+ * Fee sentence for the current and later registration years only, so a
+ * past year's fee is never shown as current. Falls back to a pointer to
+ * ucr.gov when no listed year is current.
+ */
+export function ucrSmallFleetFeeText(ref: Date = new Date()): string {
+  const current = UCR_SMALL_FLEET_FEES.filter((f) => f.year >= ref.getFullYear());
+  if (current.length === 0) {
+    return "The fee is set each year by fleet size; ucr.gov lists the current amount";
+  }
+  const parts = current.map((f) => `$${f.fee} for ${f.year}`);
+  return `0–2 trucks pay ${parts.join(" and ")}`;
+}
+
 /** True when the calendar day of `now` is after `day` (time of day ignored). */
 function isPastDay(now: Date, day: Date): boolean {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

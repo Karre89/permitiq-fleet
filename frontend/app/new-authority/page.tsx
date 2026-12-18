@@ -9,8 +9,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPlan, fileForMePrice } from "@/lib/plans";
+import { nextIftaCopy, ucrSmallFleetFeeText } from "@/lib/compliance-deadlines";
+
 import { ChecklistCaptureBox } from "@/components/lead-capture";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+
+// Rebuild daily so the IFTA and UCR dates below track the calendar.
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: "New Authority? Your First 90 Days of Deadlines, Handled | PermitIQ Fleet",
@@ -18,7 +23,9 @@ export const metadata: Metadata = {
     "Authority granted in the last 90 days? BOC-3, UCR, IFTA, IRP, 2290 and your first quarterly filing all come due fast. PermitIQ tracks every deadline — or files for you. First truck free.",
 };
 
-const deadlines = [
+function getDeadlines(now: Date) {
+  const ifta = nextIftaCopy(now);
+  return [
   {
     item: "BOC-3",
     what: "Process-agent designation in every state you operate — a federal requirement before your authority can activate",
@@ -31,7 +38,7 @@ const deadlines = [
   },
   {
     item: "UCR registration",
-    what: "Unified Carrier Registration — the annual federal fee that funds state safety programs. 0–2 trucks pay $46 for 2026 and $55 for 2027",
+    what: `Unified Carrier Registration — the annual federal fee that funds state safety programs. ${ucrSmallFleetFeeText(now)}`,
     when: "For the current year, before you run; renews every year by Dec 31",
   },
   {
@@ -61,7 +68,7 @@ const deadlines = [
   },
   {
     item: "First IFTA quarterly return",
-    what: "Miles and fuel by state, every quarter. Q4 2026 closes Dec 31 and the return is due Jan 31, 2027",
+    what: `Miles and fuel by state, every quarter. ${ifta.label} ${ifta.quarterClosed ? "closed" : "closes"} ${ifta.quarterEnd} and the return is due ${ifta.due}`,
     when: "Every quarter: Jan 31 / Apr 30 / Jul 31 / Oct 31",
   },
   {
@@ -69,7 +76,8 @@ const deadlines = [
     what: "Your FMCSA registration data must be refreshed on the biennial schedule tied to your DOT number. There is no government fee: you can file it with FMCSA yourself at no cost. New entrants also get a safety audit in the first 12 months",
     when: "On your DOT-number schedule; audit any time in year one",
   },
-];
+  ];
+}
 
 const faqs = [
   {
@@ -103,6 +111,9 @@ const faqs = [
 ];
 
 export default function NewAuthorityPage() {
+  const now = new Date();
+  const deadlines = getDeadlines(now);
+  const ifta = nextIftaCopy(now);
   return (
     <div className="min-h-screen bg-night-base text-night-ink">
       <SiteHeader />
@@ -511,7 +522,9 @@ export default function NewAuthorityPage() {
             Your first quarter closes faster than you think.
           </h2>
           <p className="text-sm text-night-mute mb-6 max-w-lg mx-auto leading-relaxed">
-            Q4 2026 ends December 31. Your first IFTA return is due January 31.
+            {ifta.quarterClosed
+              ? `${ifta.label} has closed. Its IFTA return is due ${ifta.due}.`
+              : `${ifta.label} ends ${ifta.quarterEnd}. Its IFTA return is due ${ifta.due}.`}
             The carriers who get fined in their first year aren&apos;t careless
             — they&apos;re busy driving while ten deadlines quietly expire.
           </p>
