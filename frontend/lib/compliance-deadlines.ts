@@ -307,6 +307,22 @@ export function generateStandardDeadlines(
 }
 
 /**
+ * The same calendar day `years` later, without spilling into the next
+ * month: Feb 29 in a year with no Feb 29 becomes Feb 28, not Mar 1.
+ * With `keepMonthEnd`, a date on the last day of its month moves to the
+ * last day of that month.
+ */
+function sameDayYearsLater(current: Date, years: number, keepMonthEnd: boolean): Date {
+  const year = current.getFullYear() + years;
+  const month = current.getMonth();
+  const day = current.getDate();
+  const lastDayThen = new Date(current.getFullYear(), month + 1, 0).getDate();
+  const lastDayTarget = new Date(year, month + 1, 0).getDate();
+  if (keepMonthEnd && day === lastDayThen) return new Date(year, month, lastDayTarget);
+  return new Date(year, month, Math.min(day, lastDayTarget));
+}
+
+/**
  * Get the next occurrence of a recurring deadline after it's completed.
  */
 export function getNextRecurrence(deadlineType: string, currentDueDate: string): string | null {
@@ -324,11 +340,14 @@ export function getNextRecurrence(deadlineType: string, currentDueDate: string):
   }
 
   if (template.recurrence === "annual") {
-    return toDateKey(new Date(current.getFullYear() + 1, current.getMonth(), current.getDate()));
+    return toDateKey(sameDayYearsLater(current, 1, false));
   }
 
   if (template.recurrence === "biennial") {
-    return toDateKey(new Date(current.getFullYear() + 2, current.getMonth(), current.getDate()));
+    // The only biennial deadline is MCS-150, which always falls on the
+    // last day of a month (49 CFR 390.19T(b)), so a month-end date stays
+    // month-end: 2026-02-28 -> 2028-02-29, 2028-02-29 -> 2030-02-28.
+    return toDateKey(sameDayYearsLater(current, 2, true));
   }
 
   return null;
