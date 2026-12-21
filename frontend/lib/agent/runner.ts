@@ -57,6 +57,7 @@ import {
   type TruckSnapshot,
 } from "./drafts";
 import { dataRequestEmail } from "./emails";
+import { loadContactStatus, type ContactStatus } from "./contact";
 import {
   ASK_INTERVAL_DAYS,
   FILING_TYPE_LABELS,
@@ -76,6 +77,8 @@ export interface AgentRunSummary {
   emailsPending: number;
   /** Drafts saved to the outbox for staff approval (EMAIL_MODE=approve). */
   draftsQueued: number;
+  /** Data requests not drafted because the carrier is not in contact yet (lib/agent/contact.ts). */
+  requestsHeld: number;
   escalated: number;
   /** FMCSA step: skipped (with reason) or counts of fetched / reused records. */
   fmcsa?: FmcsaRunSummary;
@@ -635,6 +638,7 @@ async function handleIncomplete(
   missing: string[],
   now: Date,
   summary: AgentRunSummary,
+  contact: ContactStatus,
 ): Promise<void> {
   // Escalated jobs stay escalated until the data shows up (they are
   // still assessed every run, so a completed data set revives them).
@@ -680,6 +684,24 @@ async function handleIncomplete(
         job.id,
         "data_needed",
         `Waiting on missing data: ${missing.join("; ")}.`,
+      );
+      summary.jobsAdvanced++;
+    }
+    return;
+  }
+
+  // No cold data requests: wait until PermitIQ has emailed this carrier
+  // or someone on the account has signed in recently.
+  if (!contact.inContact) {
+    summary.requestsHeld++;
+    if (job.status === "upcoming") {
+      await updateJob(db, job.id, { status: "data_needed" });
+      await logEvent(
+        db,
+        company.id,
+        job.id,
+        "data_request_waiting",
+        `Missing: ${missing.join("; ")}. No email drafted yet: ${contact.reason}.`,
       );
       summary.jobsAdvanced++;
     }
@@ -791,6 +813,7 @@ async function advanceCompanyJobs(
   carrier: FmcsaCarrier | undefined,
   now: Date,
   summary: AgentRunSummary,
+  contact: ContactStatus,
 ): Promise<void> {
   const { data: jobRows, error } = await db
     .from("filing_jobs")
@@ -834,7 +857,7 @@ async function advanceCompanyJobs(
 
     const assessment = assessData(job.filing_type, job.period, data);
     if (!assessment.complete) {
-      await handleIncomplete(db, company, job, assessment.missing, now, summary);
+      await handleIncomplete(db, company, job, assessment.missing, now, summary, contact);
       continue;
     }
 
@@ -889,6 +912,7 @@ export async function runAgent(
     emailsSent: 0,
     emailsPending: 0,
     draftsQueued: 0,
+    requestsHeld: 0,
     escalated: 0,
     errors: [],
     timestamp: now.toISOString(),
@@ -937,12 +961,27 @@ export async function runAgent(
   }
   summary.fmcsa = fmcsa.summary;
 
+  // Who the agent may email yet (lib/agent/contact.ts). Never throws:
+  // on any failure every company is held, so nothing is drafted cold.
+  let contacts: Map<string, ContactStatus>;
+  try {
+    contacts = await loadContactStatus(
+      db,
+      ((companies ?? []) as CompanySnapshot[]).map((c) => c.id),
+      now,
+    );
+  } catch (err) {
+    console.error("[agent] contact lookup failed:", err);
+    contacts = new Map();
+  }
+  const holdAll: ContactStatus = { inContact: false, reason: "contact lookup failed" };
+
   for (const company of (companies ?? []) as CompanySnapshot[]) {
     summary.companiesProcessed++;
     try {
       const carrier = fmcsa.carriers.get(company.id);
       await generateJobs(db, company, carrier, now, summary);
-      await advanceCompanyJobs(db, company, carrier, now, summary);
+      await advanceCompanyJobs(db, company, carrier, now, summary, contacts.get(company.id) ?? holdAll);
       await applyFmcsaJobFlags(db, company, carrier, now);
     } catch (err) {
       console.error(`[agent] company ${company.id} failed:`, err);
