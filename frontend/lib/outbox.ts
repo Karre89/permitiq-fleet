@@ -64,7 +64,10 @@ export type DispatchResult =
   | (SendResult & { queued?: false })
   | { sent: false; queued: true; alreadyQueued: boolean; draftId?: string };
 
-/** Save a draft. Returns alreadyQueued=true if the dedupe key exists. */
+/**
+ * Save a draft. Returns alreadyQueued=true if the dedupe key exists; an
+ * existing unedited draft is refreshed with the new content.
+ */
 export async function queueEmail(
   db: SupabaseClient,
   draft: OutboxDraft,
@@ -94,6 +97,25 @@ export async function queueEmail(
     return { queued: false, alreadyQueued: false, error: error.message };
   }
   const row = (data ?? [])[0] as { id: string } | undefined;
+  if (!row) {
+    // Same logical email already exists. If it is still a draft staff
+    // have not edited, bring its content up to date (e.g. a corrected
+    // period label or due date). Sent, rejected and edited drafts are
+    // never touched.
+    const { error: refreshError } = await db
+      .from("outbound_emails")
+      .update({
+        to_email: draft.to,
+        subject: draft.subject,
+        html: draft.html,
+        text_body: draft.text,
+        meta: draft.meta ?? {},
+      })
+      .eq("dedupe_key", draft.dedupeKey)
+      .eq("status", "draft")
+      .eq("edited", false);
+    if (refreshError) console.error("[outbox] draft refresh failed:", refreshError.message);
+  }
   return { queued: true, alreadyQueued: !row, draftId: row?.id };
 }
 
