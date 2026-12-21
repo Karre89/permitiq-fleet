@@ -74,6 +74,17 @@ describe("getNextRecurrence", () => {
     expect(getNextRecurrence("mcs150", "2027-09-30")).toBe("2029-09-30");
   });
 
+  it("keeps MCS-150 on the last day of February across leap years", () => {
+    // USDOT 3685562: February, even years.
+    expect(getNextRecurrence("mcs150", "2028-02-29")).toBe("2030-02-28");
+    expect(getNextRecurrence("mcs150", "2026-02-28")).toBe("2028-02-29");
+  });
+
+  it("never spills an annual date into the next month", () => {
+    expect(getNextRecurrence("2290", "2028-02-29")).toBe("2029-02-28");
+    expect(getNextRecurrence("2290", "2027-02-28")).toBe("2028-02-28");
+  });
+
   it("moves IFTA to the next quarter", () => {
     expect(getNextRecurrence("ifta", "2027-01-31")).toBe("2027-04-30");
   });
