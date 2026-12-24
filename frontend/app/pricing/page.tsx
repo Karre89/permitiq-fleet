@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Shield, ArrowRight, Zap, Users, FileText, Headphones } from "lucide-react";
-import { plans, annualPrice, newAuthorityPackage, fileForMePrice, fileForMeMenu, fileForMeFeeNote } from "@/lib/plans";
+import { freeFirstTruckLine, plans, annualPrice, newAuthorityPackage, fileForMePrice, fileForMeMenu, fileForMeFeeNote } from "@/lib/plans";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 
 /** Page-local presentation per plan slug (data lives in lib/plans.ts). */
@@ -30,7 +30,7 @@ const PricingPage = () => {
         <div className="text-center mb-12">
           <Badge className="mb-4 bg-night-panel text-night-ink border-night-line">
             <Zap className="w-3 h-3 mr-1 text-brand" />
-            14-day free trial &bull; No credit card required
+            {freeFirstTruckLine}
           </Badge>
           <h1 className="font-display text-5xl font-extrabold tracking-tight mb-4 text-night-ink">
             Compliance agents charge $110-150/truck.
@@ -176,7 +176,7 @@ const PricingPage = () => {
                           : "bg-transparent border border-night-line text-night-ink hover:border-brand hover:text-brand"
                       }`}
                     >
-                      Start Free Trial
+                      Start free
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </Button>
                   </Link>
@@ -271,8 +271,7 @@ const PricingPage = () => {
         <div className="max-w-3xl mx-auto mb-10 text-center">
           <p className="text-sm text-night-mute leading-relaxed">
             <strong className="text-night-ink">How the free offer works:</strong>{" "}
-            Your first truck is free forever on every plan — full deadline
-            tracking, no credit card, no trial clock. Paid pricing starts when
+            {freeFirstTruckLine} Paid pricing starts when
             you add a second truck or choose a done-for-you tier for filing.
             Every paid plan also starts with a 14-day free trial, so you can
             watch us file before you pay us to.
@@ -383,7 +382,7 @@ const PricingPage = () => {
               "IFTA/IRP tracking",
               "Document storage",
               "Expiration alerts",
-              "14-day free trial",
+              "First truck free forever",
               "FMCSA lookup",
               "Mobile access",
               "SSL encryption",
@@ -480,7 +479,7 @@ const PricingPage = () => {
 
             <Card className={cardClass}>
               <CardHeader>
-                <CardTitle className="text-lg font-display text-night-ink">What happens after the free trial?</CardTitle>
+                <CardTitle className="text-lg font-display text-night-ink">What happens after a paid plan&apos;s 14-day trial?</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-night-mute">
@@ -510,11 +509,11 @@ const PricingPage = () => {
             Ready to simplify your fleet compliance?
           </h2>
           <p className="text-night-mute text-lg mb-8">
-            Stop paying compliance agents $110+/truck. Start your free trial today.
+            Stop paying compliance agents $110+/truck. Start free today.
           </p>
           <Link href="/register">
             <Button size="lg" className="bg-brand hover:bg-brand-hover text-night-base h-12 px-8 rounded-md shadow-none font-semibold">
-              Start Your Free Trial
+              Start free
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
           </Link>

@@ -22,7 +22,7 @@ import {
   Truck,
   Sparkles,
 } from "lucide-react";
-import { getPlan } from "@/lib/plans";
+import { freeFirstTruckLine, getPlan } from "@/lib/plans";
 
 interface CompanyBilling {
   subscription_tier: string;
@@ -332,9 +332,9 @@ export default function BillingPage() {
             <div className="flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5" />
               <div>
-                <p className="font-semibold text-amber-900">Free trial active</p>
+                <p className="font-semibold text-amber-900">Free plan</p>
                 <p className="text-sm text-amber-700 mt-1">
-                  You&apos;re currently on the free trial. Upgrade to unlock managed filing, dedicated compliance support, and more.
+                  {freeFirstTruckLine} Upgrade when you want more trucks tracked or want us to do the filing.
                 </p>
                 <Link href="/pricing">
                   <Button variant="outline" size="sm" className="mt-3 border-amber-600 text-amber-700">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { freeFirstTruckLine } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Integrations — PermitIQ Fleet | Samsara Sync & CSV Mileage Import",
@@ -84,7 +85,7 @@ export default function IntegrationsPage() {
             </Button>
           </Link>
           <p className="text-xs text-night-mute mt-3">
-            Free forever for your first truck. No credit card required.
+            {freeFirstTruckLine}
           </p>
         </div>
       </main>

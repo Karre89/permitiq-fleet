@@ -20,6 +20,7 @@ import {
   authLinkClass,
   authPrimaryButtonClass,
 } from "@/components/auth/auth-shell";
+import { freeFirstTruckLine } from "@/lib/plans";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -104,7 +105,7 @@ export default function RegisterPage() {
     <AuthShell
       wide
       title="Create your free account"
-      subtitle="See every compliance deadline for your fleet in one place."
+      subtitle={freeFirstTruckLine}
       footer={
         <>
           Already have an account?{" "}

@@ -17,6 +17,17 @@
  * changes, the matching Stripe price must change with it.
  */
 
+/**
+ * The free-plan offer, word for word. Every page that describes the free
+ * plan renders this constant so the wording cannot drift. The free plan
+ * has no clock; only paid plans have a 14-day trial (see paidTrialLine).
+ */
+export const freeFirstTruckLine =
+  "Your first truck is free forever: full deadline tracking, no credit card, no time limit.";
+
+/** Paid subscriptions start with a 14-day trial (checkout trial_period_days). */
+export const paidTrialLine = "Paid plans start with a 14-day free trial.";
+
 export interface Plan {
   slug: string;
   name: string;
