@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { stripe, PLAN_TIER_MAP } from "@/lib/stripe";
+import { fileForMePrice } from "@/lib/plans";
 
 // Supabase admin client (service role key, bypasses RLS). Created per request,
 // not at module load, so `next build` does not need the secret to collect page data.
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
               filing_type: session.metadata.filing_type || "general",
               expiration_date: session.metadata.expiration_date || null,
               status: "pending",
-              price_cents: 15000,
+              price_cents: session.amount_total ?? fileForMePrice * 100,
               stripe_payment_intent_id: session.payment_intent as string,
               notes: `Paid via Stripe. Session: ${session.id}`,
             }]),

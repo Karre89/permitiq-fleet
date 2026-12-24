@@ -22,6 +22,7 @@ import {
   Truck,
   Sparkles,
 } from "lucide-react";
+import { getPlan } from "@/lib/plans";
 
 interface CompanyBilling {
   subscription_tier: string;
@@ -29,49 +30,21 @@ interface CompanyBilling {
   stripe_customer_id: string | null;
 }
 
+function currentTier(slug: string, icon: any) {
+  const plan = getPlan(slug);
+  const price =
+    plan.price6Plus !== plan.price
+      ? `$${plan.price}/truck/mo ($${plan.price6Plus} at 6+ trucks)`
+      : `$${plan.price}/truck/mo`;
+  return { name: plan.name, price, perTruck: plan.price, features: plan.features, icon };
+}
+
 const TIER_INFO: Record<string, { name: string; price: string; perTruck: number; features: string[]; icon: any }> = {
-  starter: {
-    name: "Starter",
-    price: "$15/truck/mo",
-    perTruck: 15,
-    icon: Shield,
-    features: [
-      "IFTA calculator with tax rates",
-      "Samsara ELD auto-sync",
-      "Deadline alerts (30/14/7/1 day)",
-      "Document storage (5GB)",
-      "CSV mileage import",
-      "Email & SMS reminders",
-    ],
-  },
-  managed: {
-    name: "Managed",
-    price: "$59/truck/mo",
-    perTruck: 59,
-    icon: FileText,
-    features: [
-      "Everything in Starter",
-      "We file IFTA quarterly returns",
-      "We file IRP, UCR & 2290",
-      "Proactive deadline management",
-      "Priority support",
-      "Team collaboration (10 users)",
-    ],
-  },
-  full_service: {
-    name: "Full Service",
-    price: "$89/truck/mo",
-    perTruck: 89,
-    icon: Headphones,
-    features: [
-      "Everything in Managed",
-      "Dedicated compliance manager",
-      "Audit defense & prep",
-      "New authority setup",
-      "Unlimited document storage",
-      "Phone support & Slack channel",
-    ],
-  },
+  // Current tiers read name, price and features from lib/plans.ts so the
+  // billing page always matches /pricing.
+  starter: currentTier("starter", Shield),
+  managed: currentTier("managed", FileText),
+  full_service: currentTier("full_service", Headphones),
   // Legacy tier mappings for existing subscribers
   owner_operator: {
     name: "Owner-Operator (Legacy)",

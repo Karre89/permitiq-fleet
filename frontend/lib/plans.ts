@@ -12,10 +12,9 @@
  * billing = pay for 10 months (2 months free). Subscribers never pay
  * per-filing fees — every filing in tier scope is included.
  *
- * NOTE: the dashboard billing page keeps its own plan definitions on
- * purpose — those are wired to Stripe price IDs and checkout behavior,
- * not marketing copy. Change prices there separately, deliberately,
- * after the new Stripe prices exist (steps in ROUND-ONE-NOTES.md).
+ * The dashboard billing page also reads the current tiers from here.
+ * Stripe price IDs live in env vars (lib/stripe.ts); when a price here
+ * changes, the matching Stripe price must change with it.
  */
 
 export interface Plan {
@@ -46,10 +45,8 @@ export const plans: Plan[] = [
     tagline: "You file, we track",
     features: [
       "IFTA calculator with tax rates",
-      "Samsara ELD auto-sync",
       "Deadline alerts (30/14/7/1 day)",
       "FMCSA authority lookup",
-      "Document storage (5GB)",
       "CSV mileage import",
       "Email & SMS reminders",
       "Mobile access",

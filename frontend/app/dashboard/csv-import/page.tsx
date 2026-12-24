@@ -72,7 +72,7 @@ const ELD_PROVIDERS: Record<string, { label: string; columns: Record<string, str
     },
   },
   motive: {
-    label: "Motive (KeepTruckin)",
+    label: "Motive",
     columns: {
       trip_date: "date",
       date: "date",
@@ -495,7 +495,7 @@ export default function CSVImportPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">CSV Import</h1>
           <p className="text-muted-foreground mt-1">
-            Import ELD data from Samsara, KeepTruckin, or other providers
+            Import ELD data from Samsara, Motive, or other providers
           </p>
         </div>
       </div>
@@ -656,7 +656,7 @@ export default function CSVImportPage() {
                       Click to upload CSV
                     </Label>
                     <p className="text-sm text-muted-foreground mt-1">
-                      ELD data from Samsara, KeepTruckin, etc.
+                      ELD data from Samsara, Motive, etc.
                     </p>
                   </div>
                   <Input
