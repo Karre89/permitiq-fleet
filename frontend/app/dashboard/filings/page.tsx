@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/dialog";
 import { ComplianceTooltip } from "@/components/compliance-tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { fileForMePrice } from "@/lib/plans";
 
 export default function FilingsPage() {
   const { user } = useAuth();
@@ -595,7 +596,7 @@ export default function FilingsPage() {
                               className="text-indigo-600 focus:text-indigo-700"
                             >
                               <Sparkles className="mr-2 h-4 w-4" />
-                              File For Me — $150
+                              File For Me: ${fileForMePrice}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />

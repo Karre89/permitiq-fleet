@@ -34,6 +34,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { fileForMePrice } from "@/lib/plans";
 
 export default function AlertsPage() {
   const { user } = useAuth();
@@ -460,7 +461,7 @@ export default function AlertsPage() {
               </div>
               <div className="flex items-center justify-between p-4 rounded-lg bg-indigo-50 border border-indigo-200">
                 <span className="font-medium text-indigo-900">Service Fee</span>
-                <span className="text-2xl font-bold text-indigo-900">$150</span>
+                <span className="text-2xl font-bold text-indigo-900">${fileForMePrice}</span>
               </div>
               <p className="text-xs text-muted-foreground">
                 By requesting this service, you authorize our team to file on your behalf.

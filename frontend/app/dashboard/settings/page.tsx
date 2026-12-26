@@ -152,7 +152,7 @@ export default function SettingsPage() {
       </Card>
 
       <Tabs defaultValue="notifications" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="notifications">
             <Bell className="h-4 w-4 mr-2" />
             Notifications
@@ -160,10 +160,6 @@ export default function SettingsPage() {
           <TabsTrigger value="security">
             <Shield className="h-4 w-4 mr-2" />
             Security
-          </TabsTrigger>
-          <TabsTrigger value="preferences">
-            <SettingsIcon className="h-4 w-4 mr-2" />
-            Preferences
           </TabsTrigger>
         </TabsList>
 
@@ -328,30 +324,6 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        {/* Preferences Tab */}
-        <TabsContent value="preferences" className="space-y-4">
-          <Card className="shadow-lg">
-            <CardHeader className="border-b bg-slate-50/50">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-night-base rounded-lg">
-                  <SettingsIcon className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <CardTitle>App Preferences</CardTitle>
-                  <CardDescription>
-                    Customize your app experience
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="text-center py-8 text-muted-foreground">
-                <SettingsIcon className="h-12 w-12 mx-auto mb-4 text-slate-300" />
-                <p>Additional preferences coming soon...</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
 
       {/* Save Button */}

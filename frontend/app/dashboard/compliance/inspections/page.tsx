@@ -38,14 +38,28 @@ interface Inspection {
   defects_found: string | null;
   defects_corrected: boolean;
   notes: string | null;
-  trucks?: { unit_number: string; license_plate: string };
+  trucks?: TruckLabelFields;
+}
+
+type TruckLabelFields = {
+  license_plate: string | null;
+  year: number | null;
+  make: string | null;
+  model: string | null;
+};
+
+/** "2020 Freightliner Cascadia · ABC1234"; trucks have no unit number column. */
+function truckLabel(t: TruckLabelFields): string {
+  const name = [t.year, t.make, t.model].filter(Boolean).join(" ");
+  const parts = [name, t.license_plate].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Unnamed truck";
 }
 
 export default function InspectionsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [inspections, setInspections] = useState<Inspection[]>([]);
-  const [trucks, setTrucks] = useState<{ id: string; unit_number: string; license_plate: string }[]>([]);
+  const [trucks, setTrucks] = useState<({ id: string } & TruckLabelFields)[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
@@ -66,8 +80,8 @@ export default function InspectionsPage() {
     if (!user?.company_id) return;
     const load = async () => {
       const [inspRes, truckRes] = await Promise.all([
-        supabase.from('vehicle_inspections').select('*, trucks(unit_number, license_plate)').eq('company_id', user.company_id).order('inspection_date', { ascending: false }),
-        supabase.from('trucks').select('id, unit_number, license_plate').eq('company_id', user.company_id).eq('status', 'active'),
+        supabase.from('vehicle_inspections').select('*, trucks(license_plate, year, make, model)').eq('company_id', user.company_id).order('inspection_date', { ascending: false }),
+        supabase.from('trucks').select('id, license_plate, year, make, model').eq('company_id', user.company_id).eq('status', 'active'),
       ]);
       setInspections(inspRes.data || []);
       setTrucks(truckRes.data || []);
@@ -102,7 +116,7 @@ export default function InspectionsPage() {
     toast({ title: 'Inspection record added' });
     setShowForm(false);
     setForm({ truck_id: '', inspection_type: 'annual_dot', inspection_date: '', next_due_date: '', result: 'pass', inspector_name: '', inspector_number: '', location: '', defects_found: '', defects_corrected: false, notes: '' });
-    const { data } = await supabase.from('vehicle_inspections').select('*, trucks(unit_number, license_plate)').eq('company_id', user!.company_id).order('inspection_date', { ascending: false });
+    const { data } = await supabase.from('vehicle_inspections').select('*, trucks(license_plate, year, make, model)').eq('company_id', user!.company_id).order('inspection_date', { ascending: false });
     setInspections(data || []);
   };
 
@@ -168,7 +182,7 @@ export default function InspectionsPage() {
               <Label className="text-xs">Vehicle</Label>
               <select value={form.truck_id} onChange={e => setForm({ ...form, truck_id: e.target.value })} className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm">
                 <option value="">Select vehicle...</option>
-                {trucks.map(t => <option key={t.id} value={t.id}>{t.unit_number || t.license_plate}</option>)}
+                {trucks.map(t => <option key={t.id} value={t.id}>{truckLabel(t)}</option>)}
               </select>
             </div>
             <div>
@@ -237,7 +251,7 @@ export default function InspectionsPage() {
                 <div className="flex items-center gap-3">
                   <div>
                     <p className="text-sm font-medium">
-                      {i.trucks?.unit_number || i.trucks?.license_plate || 'Unknown vehicle'}
+                      {i.trucks ? truckLabel(i.trucks) : 'Unknown vehicle'}
                       <span className="text-slate-400 font-normal"> · {INSPECTION_TYPES.find(it => it.value === i.inspection_type)?.label}</span>
                     </p>
                     <p className="text-xs text-slate-500">
