@@ -5,6 +5,34 @@ import { useRouter } from "next/navigation";
 import { supabase } from "./supabase";
 
 import type { Profile } from "./supabase";
+import { finishPendingCompany, readPendingCompany } from "./signup-company";
+
+// checkAuth and the SIGNED_IN listener can both load the profile at once;
+// share one run per user so the saved signup company is created only once.
+const pendingCompanyRuns = new Map<string, Promise<boolean>>();
+
+function finishPendingCompanyOnce(userId: string, companyId: string | null | undefined): Promise<boolean> {
+  const running = pendingCompanyRuns.get(userId);
+  if (running) return running;
+  const run = (async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || user.id !== userId || !readPendingCompany(user.user_metadata)) return false;
+    const result = await finishPendingCompany(supabase as any, {
+      profileCompanyId: companyId,
+      metadata: user.user_metadata,
+    });
+    return result === "created" || result === "already_linked";
+  })()
+    .catch((err) => {
+      console.error("[signup] could not finish saved company:", err);
+      return false;
+    })
+    .finally(() => {
+      pendingCompanyRuns.delete(userId);
+    });
+  pendingCompanyRuns.set(userId, run);
+  return run;
+}
 
 interface User extends Profile {
   id: string;
@@ -59,6 +87,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
         throw error;
+      }
+
+      // Company confirmed on the register form, saved in user metadata
+      // until the first signed-in load (see lib/signup-company.ts).
+      if (!profile.company_id) {
+        const created = await finishPendingCompanyOnce(userId, profile.company_id);
+        if (created) {
+          const { data: linked } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", userId)
+            .single();
+          if (linked) {
+            setUser(linked as User);
+            return;
+          }
+        }
       }
       setUser(profile as User);
     } catch (error) {

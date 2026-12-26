@@ -202,7 +202,7 @@ export default function Home() {
                 step: "1",
                 title: "Sign Up Free",
                 description:
-                  "Create your account. Enter your DOT number and we auto-populate your fleet data from FMCSA. That's it — 3 fields and you're in.",
+                  "Create your account. Enter your DOT number and we fill in your company details from FMCSA's public record. You check them, add a password, and you're in.",
               },
               {
                 step: "2",

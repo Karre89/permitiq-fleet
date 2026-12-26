@@ -270,7 +270,7 @@ export default function NewAuthorityPage() {
                 step: "1",
                 title: "Enter your DOT number",
                 description:
-                  "We auto-populate your fleet data from FMCSA — authority status, fleet size, your compliance record. That's it, you're in.",
+                  "Enter your DOT number and we fill in your company details from FMCSA's public record. You check them, add a password, and you're in.",
               },
               {
                 step: "2",
