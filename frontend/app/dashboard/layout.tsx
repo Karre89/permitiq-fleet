@@ -70,7 +70,7 @@ export default function DashboardLayout({
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const [unreadAlerts, setUnreadAlerts] = useState(0);
-  const [trialBannerDismissed, setTrialBannerDismissed] = useState(false);
+  const [subscriptionBannerDismissed, setSubscriptionBannerDismissed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Close the phone menu whenever the route changes.
@@ -110,15 +110,16 @@ export default function DashboardLayout({
     fetchSubscription();
   }, [user?.company_id]);
 
-  // Calculate trial days remaining
-  const trialDaysRemaining = user?.created_at
-    ? Math.max(0, 14 - Math.floor((Date.now() - new Date(user.created_at).getTime()) / (1000 * 60 * 60 * 24)))
-    : null;
+  // The free plan has no clock, so there is no trial countdown. This banner
+  // only covers a paid subscription in trouble (set by the Stripe webhook).
+  const subscriptionProblem =
+    subscriptionStatus === "past_due"
+      ? "Your last payment didn't go through. Update your card to keep your paid plan."
+      : subscriptionStatus === "cancelled"
+        ? "Your paid plan has ended. Your first truck stays free."
+        : null;
 
-  const showTrialBanner = !trialBannerDismissed
-    && trialDaysRemaining !== null
-    && trialDaysRemaining <= 7
-    && subscriptionStatus !== "active";
+  const showSubscriptionBanner = !subscriptionBannerDismissed && subscriptionProblem !== null;
 
   const getInitials = (name: string | undefined) => {
     if (!name) return "U";
@@ -378,24 +379,22 @@ export default function DashboardLayout({
           )}
         </nav>
 
-        {/* Trial Expiration Banner */}
-        {showTrialBanner && (
+        {/* Paid subscription problem banner */}
+        {showSubscriptionBanner && (
           <div className="bg-brand text-night-base">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Clock className="h-4 w-4" />
-                {trialDaysRemaining === 0
-                  ? "Your free trial has expired. Upgrade now to keep your data."
-                  : `Your free trial expires in ${trialDaysRemaining} day${trialDaysRemaining !== 1 ? "s" : ""}. Upgrade to keep all your data and features.`}
+                {subscriptionProblem}
               </div>
               <div className="flex items-center gap-2">
                 <Link href="/dashboard/billing">
                   <Button size="sm" variant="secondary" className="h-7 text-xs font-semibold">
-                    Upgrade Now
+                    Go to billing
                   </Button>
                 </Link>
                 <button
-                  onClick={() => setTrialBannerDismissed(true)}
+                  onClick={() => setSubscriptionBannerDismissed(true)}
                   className="p-1 hover:bg-black/10 rounded transition-colors"
                   aria-label="Dismiss"
                 >

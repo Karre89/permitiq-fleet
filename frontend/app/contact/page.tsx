@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Truck, Mail, Clock, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+import { freeFirstTruckLine, paidTrialLine } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Contact Us | PermitIQ Fleet",
@@ -70,8 +71,8 @@ export default function ContactPage() {
                   a: "Yes. You can cancel from your account settings at any time. Your access continues until the end of your current billing period.",
                 },
                 {
-                  q: "Do you offer a free trial?",
-                  a: "Yes. All new accounts start with a free plan that includes basic compliance tracking and deadline alerts. No credit card required.",
+                  q: "Is there a free plan?",
+                  a: `Yes. ${freeFirstTruckLine} ${paidTrialLine}`,
                 },
                 {
                   q: "How do I upgrade my plan?",

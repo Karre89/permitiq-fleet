@@ -13,6 +13,7 @@ import {
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
 import { ChecklistCaptureBox } from "@/components/lead-capture";
 import { nextIftaFiling } from "@/lib/compliance-deadlines";
+import { freeFirstTruckLine, paidTrialLine } from "@/lib/plans";
 
 // Rebuild daily so the "next IFTA due" banner tracks the calendar.
 export const revalidate = 86400;
@@ -58,7 +59,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row items-start gap-3 mb-6">
               <Link href="/register">
                 <Button className="bg-brand hover:bg-brand-hover text-night-base font-semibold h-11 px-6 text-sm rounded-md shadow-none">
-                  Start your free trial
+                  Start free
                 </Button>
               </Link>
               <Link href="/pricing">
@@ -68,7 +69,7 @@ export default function Home() {
               </Link>
             </div>
             <p className="text-xs text-night-ink/60">
-              Free forever for your first truck. No credit card required. Paid plans start with a 14-day free trial.
+              {freeFirstTruckLine} {paidTrialLine}
             </p>
           </div>
         </div>
@@ -358,7 +359,7 @@ export default function Home() {
               Start free. Scale when you&apos;re ready.
             </h2>
             <p className="text-sm text-night-mute mt-3">
-              Free forever for your first truck. Upgrade as your fleet grows.
+              {freeFirstTruckLine}
             </p>
           </div>
 
@@ -393,7 +394,7 @@ export default function Home() {
                         : "bg-transparent border border-night-line text-night-ink hover:border-brand hover:text-brand"
                     }`}
                   >
-                    Start free trial
+                    Start free
                   </Button>
                 </Link>
               </div>
@@ -401,7 +402,7 @@ export default function Home() {
           </div>
 
           <p className="text-center text-xs text-night-mute mt-8">
-            All plans include a 14-day free trial. No credit card required.
+            {freeFirstTruckLine} {paidTrialLine}
             Cancel anytime.{" "}
             <Link
               href="/pricing"
@@ -428,7 +429,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/register">
               <Button className="bg-brand hover:bg-brand-hover text-night-base font-semibold text-sm h-10 px-6 rounded-md shadow-none">
-                Start free trial
+                Start free
               </Button>
             </Link>
             <Link href="/pricing">

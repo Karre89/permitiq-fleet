@@ -221,14 +221,14 @@ export default function DashboardPage() {
   const nextDue = actionNeeded[0] ?? null;
 
   // Fetch real company info from database
-  const [companyInfo, setCompanyInfo] = useState<{ name: string; usdot: string; trucks: number } | null>(null);
+  const [companyInfo, setCompanyInfo] = useState<{ name: string; usdot: string; trucks: number; freePlan: boolean } | null>(null);
 
   useEffect(() => {
     if (!user?.company_id) return;
     const fetchCompany = async () => {
       const { data } = await supabase
         .from("companies")
-        .select("name, usdot_number")
+        .select("name, usdot_number, stripe_customer_id")
         .eq("id", user.company_id)
         .single();
       if (data) {
@@ -236,6 +236,8 @@ export default function DashboardPage() {
           name: data.name,
           usdot: data.usdot_number,
           trucks: stats?.total_trucks || 0,
+          // No Stripe customer = never subscribed = free plan.
+          freePlan: !data.stripe_customer_id,
         });
       }
     };
@@ -331,8 +333,8 @@ export default function DashboardPage() {
       {/* Onboarding Tour */}
       <OnboardingTour />
 
-      {/* Plan Banner - Shows current plan and upgrade options */}
-      <PlanBanner currentPlan="free" />
+      {/* Free plan banner (free first truck; no trial, no end date) */}
+      {companyInfo?.freePlan && <PlanBanner />}
 
       {/* Company Context Strip */}
       {companyInfo && (
